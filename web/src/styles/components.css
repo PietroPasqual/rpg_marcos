@@ -1415,7 +1415,14 @@ summary.step-guide-title {
     width: 4.5rem;
   }
   .stepper {
-    gap: 0.1rem;
+    gap: 0;
+  }
+  .score-table {
+    font-size: 0.9rem;
+  }
+  .score-table th,
+  .score-table td {
+    padding-inline: 0.2rem;
   }
 }
 .score-table .ability-cell {
@@ -1426,4 +1433,10 @@ summary.step-guide-title {
 }
 .step .option-card .chip {
   white-space: normal;
+}
+/* telas de 360px: o bônus já está somado no total */
+@media (max-width: 380px) {
+  .score-table tr > :nth-child(3) {
+    display: none;
+  }
 }
