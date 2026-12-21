@@ -1,0 +1,161 @@
+/* ==========================================================================
+   Grimório 5e — Tokens de Design (Fonte única de verdade)
+   Claro: Pergaminho, Carmesim e Latão (com grão sutil inspirado no Exitus)
+   Escuro: Grimório Noturno com contraste auditado e foco luminoso
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Superfícies & Tinta — Modo Claro (Pergaminho) */
+  --bg: #f4efe4;
+  --surface: #fffdf8;
+  --surface-2: #efe6d4;
+  --surface-hover: #e8dcc5;
+  --ink: #271e15;
+  --muted: #675948;
+  --line: #dccdb4;
+  --line-strong: #c6b292;
+
+  /* Acentos (com componentes RGB para transparências consistentes) */
+  --accent: #8a2b36;
+  --accent-rgb: 138, 43, 54;
+  --accent-ink: #fff8f4;
+  --sobre-acento: #fff8f4;
+  --accent-soft: rgba(var(--accent-rgb), 0.11);
+
+  --brass: #966a20;
+  --brass-rgb: 150, 106, 32;
+  --brass-soft: rgba(var(--brass-rgb), 0.13);
+
+  /* Semânticos */
+  --good: #256438;
+  --good-soft: #e0f0e3;
+  --warn: #8c5200;
+  --warn-soft: #faedd0;
+  --danger: #9f2222;
+  --danger-soft: #f8dede;
+
+  /* Efeitos & Textura */
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow: 0 1px 2px rgb(60 40 10 / 8%), 0 6px 20px rgb(60 40 10 / 7%);
+  --shadow-lg: 0 12px 36px rgb(35 22 6 / 18%), 0 2px 8px rgb(35 22 6 / 10%);
+  --backdrop: rgb(25 18 10 / 48%);
+  --bar-bg: rgb(255 253 248 / 86%);
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40 0 0 0 0 .27 0 0 0 0 .11 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --bg-glow:
+    radial-gradient(circle at 12% 0%, rgba(var(--brass-rgb), 0.12), transparent 44%),
+    radial-gradient(circle at 88% 8%, rgba(var(--accent-rgb), 0.08), transparent 40%);
+  --fluted-sheen:
+    repeating-linear-gradient(
+      90deg,
+      rgba(var(--brass-rgb), 0.05) 0px,
+      rgba(var(--brass-rgb), 0.13) 10px,
+      rgba(255, 255, 255, 0.2) 14px,
+      rgba(var(--accent-rgb), 0.06) 24px
+    );
+
+  /* Tipografia & Layout */
+  --serif: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bottom-nav-height: 60px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #120e0b;
+    --surface: #1b1611;
+    --surface-2: #251e17;
+    --surface-hover: #30271e;
+    --ink: #f3ebde;
+    --muted: #b8aa93;
+    --line: #3b3024;
+    --line-strong: #544534;
+
+    --accent: #e0808a;
+    --accent-rgb: 224, 128, 138;
+    --accent-ink: #1e0e0d;
+    --sobre-acento: #1e0e0d;
+    --accent-soft: rgba(var(--accent-rgb), 0.14);
+
+    --brass: #dbb268;
+    --brass-rgb: 219, 178, 104;
+    --brass-soft: rgba(var(--brass-rgb), 0.14);
+
+    --good: #7fcb92;
+    --good-soft: #1c3222;
+    --warn: #e8b35a;
+    --warn-soft: #372810;
+    --danger: #f08a8a;
+    --danger-soft: #3c1e1e;
+
+    --shadow: 0 2px 6px rgb(0 0 0 / 45%), 0 10px 26px rgb(0 0 0 / 34%);
+    --shadow-lg: 0 18px 48px rgb(0 0 0 / 62%), 0 2px 10px rgb(0 0 0 / 40%);
+    --backdrop: rgb(6 4 3 / 68%);
+    --bar-bg: rgb(22 17 13 / 84%);
+    --paper: none;
+    --bg-glow:
+      radial-gradient(ellipse 68% 42% at 14% 0%, rgba(var(--brass-rgb), 0.13), transparent 58%),
+      radial-gradient(ellipse 56% 36% at 86% 6%, rgba(var(--accent-rgb), 0.12), transparent 54%);
+    --fluted-sheen:
+      repeating-linear-gradient(
+        90deg,
+        rgba(var(--brass-rgb), 0.04) 0px,
+        rgba(var(--brass-rgb), 0.15) 11px,
+        rgba(255, 245, 224, 0.11) 15px,
+        rgba(var(--accent-rgb), 0.12) 26px
+      );
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #120e0b;
+  --surface: #1b1611;
+  --surface-2: #251e17;
+  --surface-hover: #30271e;
+  --ink: #f3ebde;
+  --muted: #b8aa93;
+  --line: #3b3024;
+  --line-strong: #544534;
+
+  --accent: #e0808a;
+  --accent-rgb: 224, 128, 138;
+  --accent-ink: #1e0e0d;
+  --sobre-acento: #1e0e0d;
+  --accent-soft: rgba(var(--accent-rgb), 0.14);
+
+  --brass: #dbb268;
+  --brass-rgb: 219, 178, 104;
+  --brass-soft: rgba(var(--brass-rgb), 0.14);
+
+  --good: #7fcb92;
+  --good-soft: #1c3222;
+  --warn: #e8b35a;
+  --warn-soft: #372810;
+  --danger: #f08a8a;
+  --danger-soft: #3c1e1e;
+
+  --shadow: 0 2px 6px rgb(0 0 0 / 45%), 0 10px 26px rgb(0 0 0 / 34%);
+  --shadow-lg: 0 18px 48px rgb(0 0 0 / 62%), 0 2px 10px rgb(0 0 0 / 40%);
+  --backdrop: rgb(6 4 3 / 68%);
+  --bar-bg: rgb(22 17 13 / 84%);
+  --paper: none;
+  --bg-glow:
+    radial-gradient(ellipse 68% 42% at 14% 0%, rgba(var(--brass-rgb), 0.13), transparent 58%),
+    radial-gradient(ellipse 56% 36% at 86% 6%, rgba(var(--accent-rgb), 0.12), transparent 54%);
+  --fluted-sheen:
+    repeating-linear-gradient(
+      90deg,
+      rgba(var(--brass-rgb), 0.04) 0px,
+      rgba(var(--brass-rgb), 0.15) 11px,
+      rgba(255, 245, 224, 0.11) 15px,
+      rgba(var(--accent-rgb), 0.12) 26px
+    );
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}

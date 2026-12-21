@@ -2,8 +2,33 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120e0b" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="Crie fichas de D&D 5e (regras de 2024) passo a passo com cálculos automáticos, consulta rápida ao SRD 5.2.1 e impressão limpa em PDF."
+    />
+    <meta property="og:title" content="Grimório 5e — Fichas & Regras (2024)" />
+    <meta
+      property="og:description"
+      content="Montador de fichas de D&D 5e (2024) com cálculos automáticos e Livro de Regras SRD 5.2.1 integrado."
+    />
+    <meta property="og:type" content="website" />
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('grimorio-theme')
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved)
+          }
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

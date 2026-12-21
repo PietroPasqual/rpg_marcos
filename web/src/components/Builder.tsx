@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Catalog } from '../api/types'
-import type { Character } from '../domain/character'
 import { autofill } from '../domain/autofill'
+import type { Character } from '../domain/character'
 import { derive, formatBonus } from '../domain/derive'
 import { describeClasses } from '../domain/multiclass'
 import { prune } from '../domain/prune'
 import { ABILITIES, ABILITY_LABEL } from '../domain/srd'
 import { STEPS, requiredIssues, validate, type StepId } from '../domain/validation'
+import { AnimatedNumber } from '../hooks/useAnimatedNumber'
 import { downloadCharacter, loadCharacters, saveCharacter } from '../state/store'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PrinterIcon, SearchIcon, SparklesIcon } from './Icons'
 import { Sheet } from './Sheet'
 import { AbilitiesStep } from './steps/AbilitiesStep'
 import { ChoicesStep } from './steps/ChoicesStep'
@@ -17,6 +19,7 @@ import { EquipmentStep } from './steps/EquipmentStep'
 import { OriginStep } from './steps/OriginStep'
 import { SpellsStep } from './steps/SpellsStep'
 import type { StepProps } from './steps/types'
+import { useToast } from './Toast'
 import { Notice, TermHint } from './ui'
 
 export type BuilderStep = StepId | 'sheet'
@@ -39,9 +42,22 @@ function StepView({ step, ...props }: StepProps & { step: StepId }) {
 
 const ORDER: BuilderStep[] = [...STEPS.map((s) => s.id), 'sheet']
 
-export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: string; step: BuilderStep; go: (path: string) => void }) {
+export function Builder({
+  catalog,
+  id,
+  step,
+  go,
+  onOpenSearch,
+}: {
+  catalog: Catalog
+  id: string
+  step: BuilderStep
+  go: (path: string) => void
+  onOpenSearch?: () => void
+}) {
   const [character, setCharacter] = useState<Character | null>(() => loadCharacters().find((c) => c.id === id) ?? null)
   const [saveFailed, setSaveFailed] = useState(false)
+  const { notify } = useToast()
 
   const change = useCallback(
     (mutate: (c: Character) => Character) => setCharacter((prev) => (prev ? { ...prune(mutate(prev), catalog), updatedAt: new Date().toISOString() } : prev)),
@@ -83,28 +99,54 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
   const index = ORDER.indexOf(step)
   const required = requiredIssues(issues)
   const pendingByStep = (s: StepId) => required.filter((i) => i.step === s).length
+  const completedSteps = STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length
   const stepProps: StepProps = { character, derived, catalog, change }
 
   return (
     <div className="builder">
       <header className="builder-head no-print">
         <a className="back" href="#/">
-          ← Meus personagens
+          <ChevronLeftIcon size={15} />
+          <span>Meus personagens</span>
         </a>
         <h1>{character.name || 'Novo personagem'}</h1>
         <div className="head-actions">
           {saveFailed && <span className="save-error">Não foi possível salvar no navegador</span>}
-          {character.classSlug && (
-            <button type="button" className="btn btn-ghost" title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu." onClick={() => change((c) => autofill(c, catalog))}>
-              Preencher o que falta
+          {onOpenSearch && (
+            <button type="button" className="btn btn-ghost" title="Consultar magias, talentos e regras sem sair da ficha (Ctrl+K)" onClick={onOpenSearch}>
+              <SearchIcon size={15} />
+              <span>Consultar regra</span>
             </button>
           )}
-          <button type="button" className="btn btn-ghost" onClick={() => downloadCharacter(character)}>
-            Exportar JSON
+          {character.classSlug && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu."
+              onClick={() => {
+                change((c) => autofill(c, catalog))
+                notify('Pendências preenchidas com escolhas padrão.', 'success')
+              }}
+            >
+              <SparklesIcon size={15} />
+              <span>Preencher o que falta</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              downloadCharacter(character)
+              notify('Ficha exportada em JSON.', 'info')
+            }}
+          >
+            <DownloadIcon size={15} />
+            <span>Exportar JSON</span>
           </button>
           {step === 'sheet' && (
             <button type="button" className="btn" onClick={() => window.print()}>
-              Imprimir / PDF
+              <PrinterIcon size={15} />
+              <span>Imprimir / PDF</span>
             </button>
           )}
         </div>
@@ -119,7 +161,17 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
                 <button type="button" className={step === s.id ? 'current' : ''} aria-current={step === s.id ? 'step' : undefined} onClick={() => goStep(s.id)}>
                   <span className="step-number">{i + 1}</span>
                   <span className="step-label">{s.label}</span>
-                  {pending > 0 ? <span className="badge badge-warn" title={`${pending} pendência(s)`}>{pending}</span> : character.classSlug && <span className="badge badge-ok" aria-label="Completa">✓</span>}
+                  {pending > 0 ? (
+                    <span className="badge badge-warn" title={`${pending} pendência(s)`}>
+                      {pending}
+                    </span>
+                  ) : (
+                    character.classSlug && (
+                      <span className="badge badge-ok" aria-label="Completa">
+                        <CheckIcon size={11} />
+                      </span>
+                    )
+                  )}
                 </button>
               </li>
             )
@@ -136,18 +188,18 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             <div
               className="progress-fill"
               style={{
-                width: `${Math.round((STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length / STEPS.length) * 100)}%`,
+                width: `${Math.round((completedSteps / STEPS.length) * 100)}%`,
               }}
             />
           </div>
-          <small className="muted">
-            {STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length} de {STEPS.length} etapas completas
+          <small className="muted tabular-nums">
+            {completedSteps} de {STEPS.length} etapas completas
           </small>
         </div>
       </nav>
 
       <div className={`builder-body ${step === 'sheet' ? 'is-sheet' : ''}`}>
-        <main>
+        <main key={step} className="step-stage">
           {step === 'sheet' ? <Sheet character={character} derived={derived} catalog={catalog} issues={issues} onGoto={goStep} /> : <StepView step={step} {...stepProps} />}
         </main>
 
@@ -161,36 +213,49 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             <div className="summary-stats">
               <div>
                 <TermHint label="CA" tip="Classe de Armadura: quanto maior, mais difícil acertar você." />
-                <strong>{derived.ac.value}</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={derived.ac.value} />
+                </strong>
               </div>
               <div>
                 <TermHint label="PV" tip="Pontos de Vida máximos do personagem." />
-                <strong>{derived.hp}</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={derived.hp} />
+                </strong>
               </div>
               <div>
                 <TermHint label="Vel." tip="Deslocamento base por turno (em pés)." />
-                <strong>{derived.speed}</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={derived.speed} />
+                </strong>
               </div>
               <div>
                 <TermHint label="Prof." tip="Bônus de Proficiência somado no que você treina." />
-                <strong>{formatBonus(derived.proficiencyBonus)}</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={derived.proficiencyBonus} format={formatBonus} />
+                </strong>
               </div>
             </div>
             <div className="summary-abilities">
               {ABILITIES.map((a) => (
                 <div key={a} title={ABILITY_LABEL[a]}>
                   <span>{a}</span>
-                  <strong>{derived.scores[a].total}</strong>
-                  <small>{formatBonus(derived.scores[a].mod)}</small>
+                  <strong className="tabular-nums">
+                    <AnimatedNumber value={derived.scores[a].total} />
+                  </strong>
+                  <small className="tabular-nums">
+                    <AnimatedNumber value={derived.scores[a].mod} format={formatBonus} />
+                  </small>
                 </div>
               ))}
             </div>
             <h3>Pendências</h3>
             {required.length === 0 ? (
-              <div className="summary-ok">
+              <div className="summary-ok summary-ok-ready">
                 <p className="ok-text">Tudo pronto! Sua ficha está completa.</p>
                 <button type="button" className="btn btn-sm summary-cta" onClick={() => goStep('sheet')}>
-                  Abrir ficha completa →
+                  <span>Abrir ficha completa</span>
+                  <ChevronRightIcon size={14} />
                 </button>
               </div>
             ) : (
@@ -212,13 +277,15 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
 
       <footer className="builder-foot no-print">
         <button type="button" className="btn btn-ghost" disabled={index <= 0} onClick={() => goStep(ORDER[index - 1]!)}>
-          ← Anterior
+          <ChevronLeftIcon size={15} />
+          <span>Anterior</span>
         </button>
-        <span className="muted">
+        <span className="muted tabular-nums">
           {index + 1} de {ORDER.length}
         </span>
         <button type="button" className="btn" disabled={index >= ORDER.length - 1} onClick={() => goStep(ORDER[index + 1]!)}>
-          {ORDER[index + 1] === 'sheet' ? 'Ver ficha →' : 'Próximo →'}
+          <span>{ORDER[index + 1] === 'sheet' ? 'Ver ficha' : 'Próximo'}</span>
+          <ChevronRightIcon size={15} />
         </button>
       </footer>
     </div>
