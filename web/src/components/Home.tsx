@@ -5,6 +5,7 @@ import { describeClasses } from '../domain/multiclass'
 import type { Catalog } from '../api/types'
 import { type Character } from '../domain/character'
 import { createCharacter, deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters, restoreCharacter } from '../state/store'
+import { derive } from '../domain/derive'
 import { requiredIssues, validate } from '../domain/validation'
 import { toast } from '../state/toast'
 import { ConfirmButton } from './feedback'
@@ -43,6 +44,8 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
   }
 
   const pending = useMemo(() => new Map(characters.map((c) => [c.id, requiredIssues(validate(c, catalog))])), [characters, catalog])
+
+  const stats = useMemo(() => new Map(characters.filter((c) => c.classSlug).map((c) => [c.id, derive(c, catalog)])), [characters, catalog])
 
   const summary = (c: Character) => {
     const species = catalog.species.find((s) => s.slug === c.speciesSlug)
@@ -104,11 +107,19 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
         <ul className="character-list">
           {characters.map((c) => {
             const todo = pending.get(c.id) ?? []
+            const d = stats.get(c.id)
             return (
             <li key={c.id} className="character-card">
               <a href={`#/c/${c.id}/${todo[0]?.step ?? 'sheet'}`} className="character-main">
                 <strong>{c.name || 'Personagem sem nome'}</strong>
                 <span>{summary(c)}</span>
+                {d && (
+                  <span className="card-stats">
+                    <span>Nível {d.plan.level}</span>
+                    <span>CA {d.ac.value}</span>
+                    <span>PV {d.hp}</span>
+                  </span>
+                )}
                 <span className={todo.length ? 'pending' : 'ok-text'}>{todo.length ? `Continuar: ${todo.length === 1 ? 'falta 1 escolha' : `faltam ${todo.length} escolhas`}` : 'Ficha completa'}</span>
                 <small className="muted">Atualizado em {new Date(c.updatedAt).toLocaleDateString('pt-BR')}</small>
               </a>

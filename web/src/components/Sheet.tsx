@@ -18,6 +18,19 @@ interface Props {
 
 const LEVEL_NAME = (level: number) => (level === 0 ? 'Truques' : `Nível ${level}`)
 
+/** Índice fixo da ficha: leva a cada seção. */
+function SheetIndex({ sections }: { sections: [id: string, label: string][] }) {
+  return (
+    <nav className="sheet-index no-print" aria-label="Ir para seção da ficha">
+      {sections.map(([id, label]) => (
+        <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView()}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
     <div className="stat">
@@ -48,9 +61,20 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
   const lineage = plan.species?.lineages.find((l) => l.slug === character.speciesChoice.lineage)
   const spellLevels = [...new Set(derived.spells.map((s) => s.spell.level))].sort((a, b) => a - b)
   const open = expanded || undefined
+  const hasPersona = [character.appearance, character.personality, character.ideals, character.bonds, character.flaws, character.backstory].some(Boolean)
+  const sections: [string, string][] = [
+    ['sec-atributos', 'Atributos'],
+    ['sec-ataques', 'Ataques'],
+    ...(derived.spellcasting ? [['sec-conjuracao', 'Conjuração'] as [string, string]] : []),
+    ['sec-equipamento', 'Equipamento'],
+    ...(spellLevels.length > 0 ? [['sec-magias', 'Magias'] as [string, string]] : []),
+    ['sec-caracteristicas', 'Características'],
+    ...(hasPersona ? [['sec-personagem', 'Personagem'] as [string, string]] : []),
+  ]
 
   return (
     <article className="sheet">
+      <SheetIndex sections={sections} />
       {pending.length > 0 && (
         <Notice tone="warn">
           <strong>Ficha incompleta ({pending.length} pendência{pending.length > 1 ? 's' : ''}).</strong> Os valores abaixo podem mudar quando você terminar:
@@ -99,7 +123,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
 
       <div className="sheet-grid">
         <section className="sheet-col">
-          <h2>Atributos</h2>
+          <h2 id="sec-atributos">Atributos</h2>
           <div className="ability-grid">
             {ABILITIES.map((a) => (
               <div key={a} className="ability-box">
@@ -132,7 +156,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
         </section>
 
         <section className="sheet-col sheet-col-wide">
-          <h2>Ataques</h2>
+          <h2 id="sec-ataques">Ataques</h2>
           <div className="table-scroll">
           <table className="attacks">
             <thead>
@@ -173,7 +197,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
 
           {derived.spellcasting && (
             <>
-              <h2>Conjuração</h2>
+              <h2 id="sec-conjuracao">Conjuração</h2>
               <div className="table-scroll">
                 <table className="attacks">
                   <thead>
@@ -248,7 +272,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
             <dd>{derived.languages.join(', ')}</dd>
           </dl>
 
-          <h2>Equipamento</h2>
+          <h2 id="sec-equipamento">Equipamento</h2>
           {character.inventory.length === 0 ? (
             <p className="muted">Sem itens.</p>
           ) : (
@@ -270,7 +294,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
 
       {spellLevels.length > 0 && (
         <section className="sheet-block">
-          <h2>Magias</h2>
+          <h2 id="sec-magias">Magias</h2>
           {spellLevels.map((level) => (
             <div key={level} className="spell-level">
               <h3>{LEVEL_NAME(level)}</h3>
@@ -289,7 +313,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
       )}
 
       <section className="sheet-block">
-        <h2>Características</h2>
+        <h2 id="sec-caracteristicas">Características</h2>
         <div className="stack">
           {derived.features.map((f, i) => (
             <Collapsible key={`${f.source}-${f.name}-${i}`} open={open} title={f.name} meta={`${f.source}${f.level ? ` · nível ${f.level}` : ''}${f.uses ? ` · ${f.uses}` : ''}`}>
@@ -301,7 +325,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
 
       {(character.appearance || character.personality || character.ideals || character.bonds || character.flaws || character.backstory) && (
         <section className="sheet-block">
-          <h2>Personagem</h2>
+          <h2 id="sec-personagem">Personagem</h2>
           <dl className="facts">
             {(
               [
