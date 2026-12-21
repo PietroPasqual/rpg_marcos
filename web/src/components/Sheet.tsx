@@ -4,7 +4,8 @@ import type { Character } from '../domain/character'
 import { formatBonus, type Derived } from '../domain/derive'
 import { ABILITIES, ABILITY_LABEL } from '../domain/srd'
 import { STEPS, requiredIssues, type Issue, type StepId } from '../domain/validation'
-import { Chip, Collapsible, Markdown, Notice } from './ui'
+import { Markdown } from './Markdown'
+import { Chip, Collapsible, Notice } from './ui'
 import { SpellRow } from './steps/SpellsStep'
 
 interface Props {

@@ -1,5 +1,6 @@
 import type { RuleData } from '../../api/types'
-import { Chip, Markdown } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Chip } from '../../components/ui'
 import { bookHref } from '../sections'
 
 const TAG_LABEL: Record<string, string> = {

@@ -1,5 +1,6 @@
 import type { Catalog, MagicItemData, MonsterData, MonsterTrait, SpellData } from '../../api/types'
-import { Chip, Markdown } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Chip } from '../../components/ui'
 import { formatBonus } from '../../domain/derive'
 import { ABILITIES } from '../../domain/srd'
 import { bookHref } from '../sections'

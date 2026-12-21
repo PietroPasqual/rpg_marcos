@@ -6,7 +6,8 @@ import { lookup } from '../../domain/lookup'
 import type { ClassPlan } from '../../domain/plan'
 import { spellPools } from '../../domain/spells'
 import { RARE_LANGUAGES, SKILLS, STANDARD_LANGUAGES } from '../../domain/srd'
-import { CheckList, Collapsible, Markdown, Notice, OptionCard, Section } from '../ui'
+import { Markdown } from '../Markdown'
+import { CheckList, Collapsible, Notice, OptionCard, Section, StepGuide } from '../ui'
 import { FeatSlotEditor } from './FeatSlotEditor'
 import type { StepProps } from './types'
 
@@ -280,6 +281,9 @@ export function ChoicesStep(props: StepProps) {
     <div className="step">
       <h2>Escolhas de {plan.classes.map((c) => c.cls.name).join(' e ')}</h2>
       <p className="lead">Aqui ficam as decisões que dependem da sua classe e do seu nível. Cada seção mostra quantas escolhas faltam.</p>
+      <StepGuide title="Como estas escolhas mudam sua ficha">
+        <strong>Perícias</strong> somam seu bônus de proficiência em testes. <strong>Especialização</strong> dobra esse bônus. <strong>Maestria de Arma</strong> libera efeitos extras ao acertar ataques. <strong>Talentos</strong> dão poderes especiais ou <strong>+1/+2</strong> em atributos.
+      </StepGuide>
 
       {plan.classes.map((cp) => (
         <div key={cp.slug} className="class-block">

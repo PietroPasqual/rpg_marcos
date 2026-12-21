@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Chip, Notice } from '../../components/ui'
+import { Skeleton } from '../../components/feedback'
 import { GlossaryDetail, tagLabel } from '../detail/rules'
 import { useGlossary } from '../lazy'
 import { MasterDetail } from '../MasterDetail'
@@ -11,7 +12,7 @@ export function GlossaryPage({ slug }: { slug?: string }) {
   const tags = useMemo(() => [...new Set((data ?? []).map((r) => r.tag))].sort(), [data])
 
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!data) return <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Carregando o glossário…</div>
+  if (!data) return <Skeleton kind="list" label="Carregando o glossário…" />
   return (
     <MasterDetail
       section="glossario"

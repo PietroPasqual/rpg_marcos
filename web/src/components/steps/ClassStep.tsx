@@ -4,8 +4,24 @@ import { withPicks } from '../../domain/character'
 import { meetsPrimary, primaryRequirement } from '../../domain/multiclass'
 import type { ClassPlan } from '../../domain/plan'
 import { ABILITIES, ABILITY_LABEL, MAX_LEVEL } from '../../domain/srd'
-import { Chip, Collapsible, Markdown, Notice, OptionCard, Section } from '../ui'
+import { Markdown } from '../Markdown'
+import { Chip, Collapsible, Notice, OptionCard, Section, StepGuide } from '../ui'
 import type { StepProps } from './types'
+
+const CLASS_ROLE: Record<string, string> = {
+  barbarian: 'Fúria e resistência na linha de frente',
+  bard: 'Suporte, perícias e magia versátil',
+  cleric: 'Cura, proteção e magia divina',
+  druid: 'Natureza, magias e transformação animal',
+  fighter: 'Combate direto e maestria em armas',
+  monk: 'Mobilidade, defesa ágil e golpes rápidos',
+  paladin: 'Tanque sagrado com cura e golpes divinos',
+  ranger: 'Rastreio, arco/espada e magia selvagem',
+  rogue: 'Furtividade, perícias e ataque furtivo',
+  sorcerer: 'Magia inata moldada por Metamagia',
+  warlock: 'Pacto arcano, truques fortes e Invocações',
+  wizard: 'Maior repertório de magias arcanas',
+}
 
 const requirementText = (c: ClassData) => c.primary_abilities.map((a) => ABILITY_LABEL[a]).join(c.primary_ability_logic === 'AND' ? ' e ' : ' ou ')
 
@@ -68,6 +84,9 @@ export function ClassStep({ character, derived, catalog, change }: StepProps) {
     <div className="step">
       <h2>Escolha sua classe</h2>
       <p className="lead">A classe define o que seu personagem faz de melhor: seus dados de vida, perícias, equipamento e poderes ao longo dos níveis.</p>
+      <StepGuide title="Como funciona esta etapa">
+        Escolha sua classe principal e o nível inicial (normalmente 1). Na ficha final, isso define seus <strong>Pontos de Vida</strong>, <strong>salvaguardas</strong>, armas/armaduras e quais escolhas aparecem nas próximas etapas.
+      </StepGuide>
 
       <div className="card-grid">
         {catalog.classes.map((c) => (
@@ -78,6 +97,7 @@ export function ClassStep({ character, derived, catalog, change }: StepProps) {
             title={c.name}
             subtitle={`${c.hit_point_die} · ${requirementText(c)}`}
           >
+            {CLASS_ROLE[c.slug] && <span className="option-text role-hint">{CLASS_ROLE[c.slug]}</span>}
             <span className="chips">
               {c.spellcasting_ability ? <Chip tone="accent">Conjurador</Chip> : <Chip tone="muted">Marcial</Chip>}
               {c.has_weapon_mastery && <Chip>Maestria de arma</Chip>}

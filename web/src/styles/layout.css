@@ -1,0 +1,198 @@
+/* Casca do app: barra superior, conteúdo, rodapé e navegação inferior */
+
+/* ---------- Estrutura do app ---------- */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.app-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+.app-foot {
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.app-foot small {
+  display: block;
+  max-width: 90ch;
+  margin: 0 auto;
+}
+
+/* ---------- Barra superior ---------- */
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  align-items: center;
+  min-height: var(--bar-h);
+  padding-block: 0.4rem;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(12px);
+}
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.search-trigger:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+kbd {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 0.72rem/1.5 var(--sans);
+  white-space: nowrap;
+}
+
+/* ---------- Navegação inferior (celular) ---------- */
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 860px) {
+  .app-bar .app-nav,
+  .search-trigger {
+    display: none;
+  }
+  .app {
+    padding-bottom: var(--bottom-h);
+  }
+  .bottom-nav {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: var(--bottom-h);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--brass);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .bottom-nav > * {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 600 0.75rem/1.2 var(--sans);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .bottom-nav > .active {
+    color: var(--accent);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .bottom-nav .sync-dot {
+    position: absolute;
+    top: 0.55rem;
+    left: calc(50% + 0.7rem);
+  }
+}
+
+/* ---------- Faixas roláveis com aviso de que há mais ---------- */
+.edge-scroll {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+.edge-scroll[data-more-left] {
+  --fade-l: 2.2rem;
+}
+.edge-scroll[data-more-right] {
+  --fade-r: 2.2rem;
+}
+
+/* ---------- Esqueletos de carregamento ---------- */
+.skeleton {
+  display: grid;
+  gap: 0.75rem;
+}
+.sk {
+  display: block;
+  min-height: 1rem;
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, var(--surface-2) 35%, var(--surface) 50%, var(--surface-2) 65%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.sk-hero {
+  height: 7.5rem;
+}
+.sk-row {
+  height: 2.6rem;
+}
+.sk-panel {
+  height: 24rem;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}

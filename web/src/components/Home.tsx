@@ -3,8 +3,11 @@ import { accountsEnabled } from '../api/accounts'
 import { useSession } from '../state/session'
 import { describeClasses } from '../domain/multiclass'
 import type { Catalog } from '../api/types'
-import { newCharacter, type Character } from '../domain/character'
-import { deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters, saveCharacter } from '../state/store'
+import { type Character } from '../domain/character'
+import { createCharacter, deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters } from '../state/store'
+import { toast } from '../state/toast'
+import { ConfirmButton } from './feedback'
+import { Icon } from './Icon'
 import { Notice } from './ui'
 
 export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => void }) {
@@ -22,9 +25,7 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
   }, [])
 
   const create = () => {
-    const character = newCharacter()
-    saveCharacter(character)
-    go(`/c/${character.id}/class`)
+    go(`/c/${createCharacter().id}/class`)
   }
 
   const onImport = async (file: File | undefined) => {
@@ -32,6 +33,7 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
     try {
       const imported = await importCharacterFile(file)
       setError(null)
+      toast('Ficha importada')
       go(`/c/${imported.id}/sheet`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível importar o arquivo.')
@@ -57,7 +59,8 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
             Importar JSON
           </button>
           <button type="button" className="btn" onClick={create}>
-            + Novo personagem
+            <Icon name="plus" size={18} />
+            Novo personagem
           </button>
         </div>
       </div>
@@ -71,7 +74,25 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
 
       {characters.length === 0 ? (
         <div className="empty">
-          <p>Você ainda não criou nenhum personagem.</p>
+          <p><strong>Você ainda não criou nenhum personagem.</strong></p>
+          <p className="muted">Monte sua ficha em poucos minutos com explicações em cada passo:</p>
+          <ol className="onboard-grid">
+            <li>
+              <span className="onboard-num">1</span>
+              <strong>Classe e Origem</strong>
+              <span className="muted">Defina seu estilo de jogo, espécie e antecedente.</span>
+            </li>
+            <li>
+              <span className="onboard-num">2</span>
+              <strong>Atributos e Escolhas</strong>
+              <span className="muted">Distribua pontos, perícias, talentos, magias e itens.</span>
+            </li>
+            <li>
+              <span className="onboard-num">3</span>
+              <strong>Ficha Pronta</strong>
+              <span className="muted">Revise cálculos automáticos, salve ou imprima em PDF.</span>
+            </li>
+          </ol>
           <button type="button" className="btn" onClick={create}>
             Criar meu primeiro personagem
           </button>
@@ -95,25 +116,26 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
                   onClick={() => {
                     duplicateCharacter(c.id)
                     refresh()
+                    toast('Cópia criada')
                   }}
                 >
                   Duplicar
                 </button>
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => downloadCharacter(c)}>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => {
+                    downloadCharacter(c)
+                    toast('Ficha exportada em JSON')
+                  }}>
                   Exportar
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-danger"
-                  onClick={() => {
-                    if (window.confirm(`Excluir ${c.name || 'este personagem'}? Isso não pode ser desfeito.`)) {
-                      deleteCharacter(c.id)
-                      refresh()
-                    }
+                <ConfirmButton
+                  label="Excluir"
+                  confirmLabel="Excluir de vez?"
+                  onConfirm={() => {
+                    deleteCharacter(c.id)
+                    refresh()
+                    toast(`${c.name || 'Personagem'} foi excluído`)
                   }}
-                >
-                  Excluir
-                </button>
+                />
               </div>
             </li>
           ))}

@@ -7,7 +7,8 @@ import { lookup } from '../../domain/lookup'
 import { classSpells } from '../../domain/spells'
 import { ABILITIES, ABILITY_LABEL, SKILLS } from '../../domain/srd'
 import type { Derived } from '../../domain/derive'
-import { CheckList, Collapsible, Markdown, SelectField } from '../ui'
+import { Markdown } from '../Markdown'
+import { CheckList, Collapsible, SelectField } from '../ui'
 
 interface Props {
   slot: FeatSlot

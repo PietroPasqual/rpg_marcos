@@ -1,0 +1,54 @@
+/* Impressão: sempre por último e sempre em claro, seja qual for o tema */
+
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #f2f2f2;
+    --ink: #000;
+    --muted: #444;
+    --line: #999;
+    --accent: #000;
+    --accent-soft: #f2f2f2;
+    --good: #000;
+    --good-soft: #fff;
+    --warn: #000;
+    --warn-soft: #fff;
+    --brass: #999;
+    --brass-soft: #fff;
+    --shadow: none;
+    --bottom-h: 0px;
+  }
+  body {
+    background: #fff none;
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .app-content {
+    max-width: none;
+    padding: 0;
+  }
+  .sheet {
+    border: 0;
+    border-top: 1px solid #999;
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+  }
+  .stat,
+  .ability-box,
+  .collapsible,
+  .spell-list > li {
+    break-inside: avoid;
+  }
+  .collapsible-body {
+    display: block;
+  }
+  .sheet-footer {
+    break-inside: avoid;
+  }
+}

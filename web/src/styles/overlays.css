@@ -1,0 +1,240 @@
+/* Camadas sobre a página: busca global, painel de consulta, avisos e voltar ao topo */
+
+/* ---------- Busca global (Ctrl K) ---------- */
+.palette {
+  width: min(40rem, calc(100vw - 1.5rem));
+  max-height: min(34rem, calc(100dvh - 6rem));
+  margin: 10dvh auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brass);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+  animation: pop-in 160ms ease;
+}
+.palette::backdrop,
+.drawer::backdrop {
+  background: var(--scrim);
+}
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.palette-field input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.05rem;
+}
+.palette-field:focus-within {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.palette-field input:focus-visible {
+  outline: none;
+}
+.palette-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.4rem;
+}
+.palette-group {
+  margin: 0.5rem 0.6rem 0.2rem;
+  font: 700 0.75rem/1.4 var(--sans);
+  color: var(--muted);
+}
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.palette-item > .icon {
+  color: var(--brass-ink);
+}
+.palette-item[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.palette-text {
+  display: grid;
+  min-width: 0;
+}
+.palette-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-text small {
+  color: var(--muted);
+}
+.palette-empty {
+  padding: 1rem 0.6rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- Painel de consulta ---------- */
+.drawer {
+  width: min(460px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 3px solid var(--brass);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: slide-left var(--t-slide);
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.drawer-head h2 {
+  margin: 0 auto 0 0;
+  font-size: 1.05rem;
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem;
+}
+/* o painel reaproveita as páginas do livro, mostrando só o verbete */
+.drawer-body .md-layout,
+.drawer-body .rules-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.drawer-body .md-list,
+.drawer-body .rules-toc,
+.drawer-body .rules-jump,
+.drawer-body .md-back,
+.drawer-body .entry-page > .filter-grid {
+  display: none;
+}
+.drawer-body .rule-section {
+  scroll-margin-top: 0.5rem;
+}
+
+@media (max-width: 860px) {
+  .drawer {
+    width: 100vw;
+    height: auto;
+    max-height: 84dvh;
+    margin: auto 0 0;
+    border-left: 0;
+    border-top: 3px solid var(--brass);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .drawer[open] {
+    animation-name: slide-up;
+  }
+  .drawer-body {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Avisos ---------- */
+.toasts {
+  position: fixed;
+  z-index: 50;
+  right: 1rem;
+  bottom: calc(1rem + var(--bottom-h));
+  display: grid;
+  width: min(22rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  grid-area: 1 / 1;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  /* --i: 0 é o mais novo; os anteriores recuam */
+  transform: translateY(calc(var(--i) * -10px)) scale(calc(1 - var(--i) * 0.04));
+  opacity: calc(1 - var(--i) * 0.25);
+  z-index: calc(10 - var(--i));
+  transition: transform var(--t-slide), opacity var(--t-slide);
+  animation: toast-in var(--t-slide);
+}
+.toast > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.toast > .icon {
+  color: var(--good);
+}
+.toast-error > .icon {
+  color: var(--danger);
+}
+.toasts:hover .toast,
+.toasts:focus-within .toast {
+  transform: translateY(calc(var(--i) * (-100% - 8px)));
+  opacity: 1;
+}
+
+/* ---------- Voltar ao topo ---------- */
+.to-top {
+  position: fixed;
+  z-index: 25;
+  right: 1rem;
+  bottom: calc(1rem + var(--bottom-h));
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes slide-left {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

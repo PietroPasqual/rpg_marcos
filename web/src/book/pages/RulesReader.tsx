@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import type { RuleData, RuleToc } from '../../api/types'
-import { Markdown, Notice } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Notice } from '../../components/ui'
+import { Skeleton } from '../../components/feedback'
 import { useBookPart, useBookToc } from '../lazy'
 import { PART_LABEL, bookHref } from '../sections'
 
@@ -44,7 +46,7 @@ function PartReader({ part, slug }: { part: string; slug: string }) {
   }, [slug, index, data])
 
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!data) return <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Carregando o capítulo…</div>
+  if (!data) return <Skeleton kind="page" label="Carregando o capítulo…" />
   if (index < 0) return <Notice tone="warn">Seção não encontrada. <a href={bookHref('regras')}>Voltar ao índice</a></Notice>
 
   const current = chapterOf(sections, index)
@@ -108,7 +110,7 @@ function Toc({ toc, slug }: { toc: RuleToc; slug?: string }) {
 export function RulesReader({ slug }: { slug?: string }) {
   const { data: toc, error } = useBookToc()
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!toc) return <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Carregando o índice…</div>
+  if (!toc) return <Skeleton kind="list" label="Carregando o índice…" />
   const part = slug ? toc.parts.find((p) => p.sections.some((s) => s.slug === slug)) : undefined
 
   return (
@@ -119,6 +121,25 @@ export function RulesReader({ slug }: { slug?: string }) {
           <a className="md-back" href={bookHref('regras')}>
             ← Índice
           </a>
+        )}
+        {part && slug && (
+          <select
+            className="rules-jump"
+            aria-label="Ir para a seção"
+            value={slug}
+            onChange={(e) => {
+              location.hash = bookHref('regras', e.target.value)
+            }}
+          >
+            {part.sections
+              .filter((s) => s.depth <= 3 || s.slug === slug)
+              .map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.depth > 2 ? '\u2003' : ''}
+                  {s.name}
+                </option>
+              ))}
+          </select>
         )}
         {part && slug ? (
           <PartReader part={part.name} slug={slug} />

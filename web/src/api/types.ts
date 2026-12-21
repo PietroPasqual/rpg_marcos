@@ -177,6 +177,7 @@ export interface SpellData extends Named {
   duration: string
   concentration: boolean
   ritual: boolean
+  damage_types?: string[]
   description: string
   higher_levels: string | null
 }

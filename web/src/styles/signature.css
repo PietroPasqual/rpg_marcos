@@ -1,0 +1,240 @@
+/* Acabamento Grimório 5e: latão, carmesim e movimento */
+
+/* ---------- Identidade Visual: Grimório 5e (Pergaminho, Carmesim e Latão) ---------- */
+
+body {
+  background-image: var(--paper), var(--bg-glow);
+  background-attachment: scroll, fixed;
+}
+
+.app-bar {
+  border-bottom: 2px solid var(--brass);
+  box-shadow: 0 2px 14px rgb(var(--shadow-rgb) / 8%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.05rem;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brand-text strong {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.brand-text small {
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--brass-ink);
+  font-weight: 700;
+}
+
+.option-card {
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.option-card:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--brass);
+  box-shadow: var(--shadow);
+}
+
+.option-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+}
+
+.steps-nav button.current {
+  border-color: var(--brass);
+  box-shadow: 0 2px 10px rgb(var(--accent-rgb) / 14%);
+}
+
+.step-guide {
+  background: linear-gradient(90deg, var(--brass-soft), var(--surface));
+  border-left: 4px solid var(--brass);
+  box-shadow: 0 1px 4px rgb(var(--shadow-rgb) / 6%);
+}
+
+.step-guide-title {
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.summary {
+  border-top: 3px solid var(--brass);
+}
+
+.character-card {
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.character-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--brass);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Tema explícito (Claro / Escuro) + Refinamento Grimório 5e ---------- */
+
+.brand-mark {
+  border: 1px solid var(--brass);
+}
+
+.home-head {
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brass);
+  background: linear-gradient(135deg, var(--surface), var(--surface-2));
+  box-shadow: var(--shadow);
+  margin-bottom: 1.25rem;
+}
+
+.home-head h1 {
+  letter-spacing: 0.015em;
+}
+
+.book-card {
+  border-left: 3px solid var(--brass);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.book-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.book-card-count {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.sheet {
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.sheet-header {
+  border-bottom: 2px solid var(--brass);
+  padding-bottom: 0.75rem;
+}
+
+.sheet-header h1 {
+  letter-spacing: 0.02em;
+}
+
+.stat {
+  border-top: 2px solid var(--brass);
+}
+
+.ability-box {
+  border-top: 2px solid var(--accent);
+}
+
+/* ---------- Movimento ---------- */
+/* peso metálico só nos botões principais */
+.btn:not(.btn-ghost, .btn-danger, .btn-sm) {
+  background-image: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 22%) 50%, transparent 58%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+.btn:not(.btn-ghost, .btn-danger, .btn-sm):hover:not(:disabled) {
+  background-position: -60% 0;
+  transition: background-position 650ms ease;
+}
+
+/* único efeito focal da tela: a ficha ficou completa */
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.summary-ok {
+  position: relative;
+  padding: 0.85rem;
+  border-radius: var(--radius);
+  background: var(--good-soft);
+}
+.summary-ok .ok-text {
+  margin: 0;
+}
+.summary-ok::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--beam-angle), transparent 65%, var(--brass) 88%, transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: beam 4s linear infinite;
+}
+@keyframes beam {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.icon-draw path {
+  stroke-dasharray: 1;
+  animation: draw 380ms ease-out;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (hover: hover) {
+  .stats-strip .stat {
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .stats-strip:has(.stat:hover) .stat:not(:hover) {
+    opacity: 0.78;
+  }
+  .stats-strip .stat:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

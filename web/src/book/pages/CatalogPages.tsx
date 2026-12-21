@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Catalog, WeaponData } from '../../api/types'
-import { Chip, Markdown, Notice } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Chip, Notice } from '../../components/ui'
+import { ActiveFilters } from '../../components/ActiveFilters'
+import { Skeleton } from '../../components/feedback'
 import { ABILITY_LABEL } from '../../domain/srd'
 import { ClassDetail, SubclassDetail } from '../detail/character'
 import { BackgroundDetail, FeatDetail, SpeciesDetail } from '../detail/origins'
@@ -14,12 +17,7 @@ interface Props {
   slug?: string
 }
 
-const Loading = ({ what }: { what: string }) => (
-  <div className="loading" role="status">
-    <div className="spinner" aria-hidden="true" />
-    Carregando {what}…
-  </div>
-)
+const Loading = ({ what }: { what: string }) => <Skeleton kind="list" label={`Carregando ${what}…`} />
 
 // ---------- Personagem ----------
 
@@ -105,7 +103,14 @@ export function BackgroundsPage({ catalog, slug }: Props) {
 
 export function FeatsPage({ catalog, slug }: Props) {
   const [category, setCategory] = useState('')
-  const items = useMemo(() => catalog.feats.filter((f) => !category || f.category === category), [catalog.feats, category])
+  const [ability, setAbility] = useState('')
+  const items = useMemo(
+    () =>
+      catalog.feats.filter(
+        (f) => (!category || f.category === category) && (!ability || f.ability_score_increase_options.includes(ability as keyof typeof ABILITY_LABEL)),
+      ),
+    [catalog.feats, category, ability],
+  )
   return (
     <MasterDetail
       section="talentos"
@@ -114,14 +119,32 @@ export function FeatsPage({ catalog, slug }: Props) {
       all={catalog.feats}
       selected={slug}
       filters={
-        <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">Todas as categorias</option>
-          {['Origin', 'General', 'Fighting Style', 'Epic Boon'].map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <>
+          <div className="filter-grid">
+            <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Todas as categorias</option>
+              {['Origin', 'General', 'Fighting Style', 'Epic Boon'].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select aria-label="Aumento de atributo" value={ability} onChange={(e) => setAbility(e.target.value)}>
+              <option value="">Qualquer atributo</option>
+              {(['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'] as const).map((a) => (
+                <option key={a} value={a}>
+                  +1 {ABILITY_LABEL[a]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ActiveFilters
+            filters={[
+              { value: category, clear: setCategory },
+              { value: ability, label: `+1 ${ABILITY_LABEL[ability as keyof typeof ABILITY_LABEL]}`, clear: setAbility },
+            ]}
+          />
+        </>
       }
       row={(f) => (
         <>
@@ -129,19 +152,36 @@ export function FeatsPage({ catalog, slug }: Props) {
           <Chip>{f.category}</Chip>
         </>
       )}
-      detail={(f) => <FeatDetail feat={f} />}
+      detail={(f) => <FeatDetail feat={f} catalog={catalog} />}
     />
   )
 }
 
 // ---------- Magias ----------
 
+function initialSpellClass(): string {
+  const qIndex = location.hash.indexOf('?')
+  if (qIndex === -1) return ''
+  return new URLSearchParams(location.hash.slice(qIndex + 1)).get('class') ?? ''
+}
+
 export function SpellsPage({ catalog, slug }: Props) {
   const [level, setLevel] = useState('')
   const [school, setSchool] = useState('')
-  const [cls, setCls] = useState('')
+  const [cls, setCls] = useState(initialSpellClass)
+  useEffect(() => {
+    const syncClass = () => {
+      const next = initialSpellClass()
+      if (next) setCls(next)
+    }
+    window.addEventListener('hashchange', syncClass)
+    return () => window.removeEventListener('hashchange', syncClass)
+  }, [])
   const [only, setOnly] = useState('')
+  const [damageType, setDamageType] = useState('')
+  const [view, setView] = useState<'list' | 'table'>('list')
   const schools = useMemo(() => [...new Set(catalog.spells.map((s) => s.school))].sort(), [catalog.spells])
+  const damageTypes = useMemo(() => [...new Set(catalog.spells.flatMap((s) => s.damage_types ?? []))].sort(), [catalog.spells])
   const items = useMemo(
     () =>
       catalog.spells.filter(
@@ -149,11 +189,119 @@ export function SpellsPage({ catalog, slug }: Props) {
           (!level || s.level === Number(level)) &&
           (!school || s.school === school) &&
           (!cls || s.class_lists.includes(cls)) &&
+          (!damageType || (s.damage_types ?? []).includes(damageType)) &&
           (only !== 'concentration' || s.concentration) &&
           (only !== 'ritual' || s.ritual),
       ),
-    [catalog.spells, level, school, cls, only],
+    [catalog.spells, level, school, cls, damageType, only],
   )
+  const filters = (
+    <>
+      <div className="filter-grid">
+        <select aria-label="Nível" value={level} onChange={(e) => setLevel(e.target.value)}>
+          <option value="">Todos os níveis</option>
+          <option value="0">Truques</option>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+            <option key={n} value={n}>
+              Nível {n}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Escola" value={school} onChange={(e) => setSchool(e.target.value)}>
+          <option value="">Todas as escolas</option>
+          {schools.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+        <select aria-label="Classe" value={cls} onChange={(e) => setCls(e.target.value)}>
+          <option value="">Todas as classes</option>
+          {catalog.classes
+            .filter((c) => c.spellcasting_ability)
+            .map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+        </select>
+        <select aria-label="Tipo de dano" value={damageType} onChange={(e) => setDamageType(e.target.value)}>
+          <option value="">Qualquer dano</option>
+          {damageTypes.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Característica" value={only} onChange={(e) => setOnly(e.target.value)}>
+          <option value="">Qualquer</option>
+          <option value="concentration">Só concentração</option>
+          <option value="ritual">Só rituais</option>
+        </select>
+        <div className="view-toggle" role="group" aria-label="Modo de exibição">
+          <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'btn btn-sm active' : 'btn btn-sm'} onClick={() => setView('list')}>
+            Lista
+          </button>
+          <button type="button" aria-pressed={view === 'table'} className={view === 'table' ? 'btn btn-sm active' : 'btn btn-sm'} onClick={() => setView('table')}>
+            Tabela
+          </button>
+        </div>
+      </div>
+      <ActiveFilters
+        filters={[
+          { value: level, label: level === '0' ? 'Truques' : `Nível ${level}`, clear: setLevel },
+          { value: school, clear: setSchool },
+          { value: cls, label: catalog.classes.find((c) => c.slug === cls)?.name, clear: setCls },
+          { value: damageType, label: `Dano ${damageType}`, clear: setDamageType },
+          { value: only, label: only === 'ritual' ? 'Rituais' : 'Concentração', clear: setOnly },
+        ]}
+      />
+    </>
+  )
+  if (view === 'table' && !slug) {
+    return (
+      <div className="entry-page">
+        <h2>Magias</h2>
+        {filters}
+        <p className="muted">{items.length} magias encontradas.</p>
+        <div className="table-scroll">
+          <table className="book-table compact-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Nível</th>
+                <th>Escola</th>
+                <th>Tempo</th>
+                <th>Alcance</th>
+                <th>Comp.</th>
+                <th>Duração</th>
+                <th>Tags</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((s) => {
+                const comps = [s.components.verbal && 'V', s.components.somatic && 'S', s.components.material && 'M'].filter(Boolean).join(', ')
+                return (
+                  <tr key={s.slug}>
+                    <th scope="row" className="left">
+                      <a href={bookHref('magias', s.slug)}>{s.name}</a>
+                    </th>
+                    <td>{s.level === 0 ? 'Truque' : s.level}</td>
+                    <td>{s.school}</td>
+                    <td>{s.casting_time}</td>
+                    <td>{s.range}</td>
+                    <td>{comps || '—'}</td>
+                    <td>{s.duration}</td>
+                    <td>
+                      {s.concentration && <Chip tone="warn">C</Chip>} {s.ritual && <Chip>R</Chip>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
   return (
     <MasterDetail
       section="magias"
@@ -162,40 +310,7 @@ export function SpellsPage({ catalog, slug }: Props) {
       all={catalog.spells}
       selected={slug}
       pageSize={80}
-      filters={
-        <div className="filter-grid">
-          <select aria-label="Nível" value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="">Todos os níveis</option>
-            <option value="0">Truques</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-              <option key={n} value={n}>
-                Nível {n}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Escola" value={school} onChange={(e) => setSchool(e.target.value)}>
-            <option value="">Todas as escolas</option>
-            {schools.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <select aria-label="Classe" value={cls} onChange={(e) => setCls(e.target.value)}>
-            <option value="">Todas as classes</option>
-            {catalog.classes
-              .filter((c) => c.spellcasting_ability)
-              .map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-          </select>
-          <select aria-label="Característica" value={only} onChange={(e) => setOnly(e.target.value)}>
-            <option value="">Qualquer</option>
-            <option value="concentration">Só concentração</option>
-            <option value="ritual">Só rituais</option>
-          </select>
-        </div>
-      }
+      filters={filters}
       row={(s) => (
         <>
           <span>{s.name}</span>
@@ -240,7 +355,17 @@ function WeaponCard({ weapon, catalog }: { weapon: WeaponData; catalog: Catalog 
 export function WeaponsPage({ catalog, slug }: Props) {
   const [category, setCategory] = useState('')
   const [mastery, setMastery] = useState('')
-  const items = catalog.weapons.filter((w) => (!category || w.category === category) && (!mastery || w.mastery_slug === mastery))
+  const [damageType, setDamageType] = useState('')
+  const [property, setProperty] = useState('')
+  const damageTypes = useMemo(() => [...new Set(catalog.weapons.map((w) => w.damage_type))].sort(), [catalog.weapons])
+  const properties = useMemo(() => [...new Set(catalog.weapons.flatMap((w) => w.properties.map((p) => p.split(' ')[0]!.replace(/[,(].*/, ''))).filter(Boolean))].sort(), [catalog.weapons])
+  const items = catalog.weapons.filter(
+    (w) =>
+      (!category || w.category === category) &&
+      (!mastery || w.mastery_slug === mastery) &&
+      (!damageType || w.damage_type === damageType) &&
+      (!property || w.properties.some((p) => p.toLowerCase().startsWith(property.toLowerCase()))),
+  )
   const selected = slug ? catalog.weapons.find((w) => w.slug === slug) : undefined
   return (
     <div className="entry-page">
@@ -260,7 +385,27 @@ export function WeaponsPage({ catalog, slug }: Props) {
             </option>
           ))}
         </select>
+        <select aria-label="Tipo de dano" value={damageType} onChange={(e) => setDamageType(e.target.value)}>
+          <option value="">Qualquer dano</option>
+          {damageTypes.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+        <select aria-label="Propriedade" value={property} onChange={(e) => setProperty(e.target.value)}>
+          <option value="">Qualquer propriedade</option>
+          {properties.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
       </div>
+      <ActiveFilters
+        filters={[
+          { value: category, clear: setCategory },
+          { value: mastery, label: `Maestria ${catalog.masteries.find((m) => m.slug === mastery)?.name}`, clear: setMastery },
+          { value: damageType, label: `Dano ${damageType}`, clear: setDamageType },
+          { value: property, clear: setProperty },
+        ]}
+      />
       {selected && <WeaponCard weapon={selected} catalog={catalog} />}
       <div className="table-scroll">
         <table className="book-table">
@@ -435,6 +580,7 @@ export function MagicItemsPage({ catalog, slug }: Props) {
   const [rarity, setRarity] = useState('')
   const [category, setCategory] = useState('')
   const [attune, setAttune] = useState('')
+  const [view, setView] = useState<'list' | 'table'>('list')
   const items = useMemo(
     () =>
       (data ?? []).filter(
@@ -445,6 +591,77 @@ export function MagicItemsPage({ catalog, slug }: Props) {
   if (error) return <Notice tone="error">{error}</Notice>
   if (!data) return <Loading what="os itens mágicos" />
   const categories = [...new Set(data.map((i) => i.item_category))].sort()
+  const filters = (
+    <>
+      <div className="filter-grid">
+        <select aria-label="Raridade" value={rarity} onChange={(e) => setRarity(e.target.value)}>
+          <option value="">Todas as raridades</option>
+          {['Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact'].map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+        <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Todas as categorias</option>
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <select aria-label="Sintonização" value={attune} onChange={(e) => setAttune(e.target.value)}>
+          <option value="">Sintonização: qualquer</option>
+          <option value="yes">Exige sintonização</option>
+          <option value="no">Sem sintonização</option>
+        </select>
+        <div className="view-toggle" role="group" aria-label="Modo de exibição">
+          <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'btn btn-sm active' : 'btn btn-sm'} onClick={() => setView('list')}>
+            Lista
+          </button>
+          <button type="button" aria-pressed={view === 'table'} className={view === 'table' ? 'btn btn-sm active' : 'btn btn-sm'} onClick={() => setView('table')}>
+            Tabela
+          </button>
+        </div>
+      </div>
+      <ActiveFilters
+        filters={[
+          { value: rarity, clear: setRarity },
+          { value: category, clear: setCategory },
+          { value: attune, label: attune === 'yes' ? 'Exige sintonização' : 'Sem sintonização', clear: setAttune },
+        ]}
+      />
+    </>
+  )
+  if (view === 'table' && !slug) {
+    return (
+      <div className="entry-page">
+        <h2>Itens mágicos</h2>
+        {filters}
+        <p className="muted">{items.length} itens encontrados.</p>
+        <div className="table-scroll">
+          <table className="book-table compact-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Tipo</th>
+                <th>Raridade</th>
+                <th>Sintonização</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((i) => (
+                <tr key={i.slug}>
+                  <th scope="row" className="left">
+                    <a href={bookHref('itens-magicos', i.slug)}>{i.name}</a>
+                  </th>
+                  <td>{i.item_category}</td>
+                  <td>{i.rarity}</td>
+                  <td>{i.requires_attunement ? 'Sim' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
   return (
     <MasterDetail
       section="itens-magicos"
@@ -453,27 +670,7 @@ export function MagicItemsPage({ catalog, slug }: Props) {
       all={data}
       selected={slug}
       pageSize={60}
-      filters={
-        <div className="filter-grid">
-          <select aria-label="Raridade" value={rarity} onChange={(e) => setRarity(e.target.value)}>
-            <option value="">Todas as raridades</option>
-            {['Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact'].map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-          <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Todas as categorias</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <select aria-label="Sintonização" value={attune} onChange={(e) => setAttune(e.target.value)}>
-            <option value="">Sintonização: qualquer</option>
-            <option value="yes">Exige sintonização</option>
-            <option value="no">Sem sintonização</option>
-          </select>
-        </div>
-      }
+      filters={filters}
       row={(i) => (
         <>
           <span>{i.name}</span>
@@ -499,16 +696,29 @@ const CR_GROUPS: { label: string; min: number; max: number }[] = [
 export function MonstersPage({ slug }: Omit<Props, 'catalog'>) {
   const { data, error } = useMonsters()
   const [type, setType] = useState('')
+  const [sizeFilter, setSizeFilter] = useState('')
   const [group, setGroup] = useState('')
+  const [sortBy, setSortBy] = useState<'name' | 'cr_asc' | 'cr_desc' | 'xp_desc'>('name')
   const items = useMemo(() => {
     const range = CR_GROUPS.find((g) => g.label === group)
     return (data ?? [])
-      .filter((m) => (!type || m.creature_type === type) && (!range || (m.cr_numeric >= range.min && m.cr_numeric <= range.max)))
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [data, type, group])
+      .filter(
+        (m) =>
+          (!type || m.creature_type === type) &&
+          (!sizeFilter || m.size.includes(sizeFilter)) &&
+          (!range || (m.cr_numeric >= range.min && m.cr_numeric <= range.max)),
+      )
+      .sort((a, b) => {
+        if (sortBy === 'cr_asc') return a.cr_numeric - b.cr_numeric || a.name.localeCompare(b.name)
+        if (sortBy === 'cr_desc') return b.cr_numeric - a.cr_numeric || a.name.localeCompare(b.name)
+        if (sortBy === 'xp_desc') return b.xp - a.xp || a.name.localeCompare(b.name)
+        return a.name.localeCompare(b.name)
+      })
+  }, [data, type, sizeFilter, group, sortBy])
   if (error) return <Notice tone="error">{error}</Notice>
   if (!data) return <Loading what="os monstros" />
   const types = [...new Set(data.map((m) => m.creature_type))].sort()
+  const sizes = [...new Set(data.flatMap((m) => m.size))].sort()
   return (
     <MasterDetail
       section="monstros"
@@ -517,20 +727,41 @@ export function MonstersPage({ slug }: Omit<Props, 'catalog'>) {
       all={data}
       selected={slug}
       filters={
-        <div className="filter-grid">
-          <select aria-label="Tipo de criatura" value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">Todos os tipos</option>
-            {types.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          <select aria-label="Nível de Desafio" value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">Todos os ND</option>
-            {CR_GROUPS.map((g) => (
-              <option key={g.label}>{g.label}</option>
-            ))}
-          </select>
-        </div>
+        <>
+          <div className="filter-grid">
+            <select aria-label="Tipo de criatura" value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="">Todos os tipos</option>
+              {types.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <select aria-label="Tamanho" value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value)}>
+              <option value="">Todos os tamanhos</option>
+              {sizes.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select aria-label="Nível de Desafio" value={group} onChange={(e) => setGroup(e.target.value)}>
+              <option value="">Todos os ND</option>
+              {CR_GROUPS.map((g) => (
+                <option key={g.label}>{g.label}</option>
+              ))}
+            </select>
+            <select aria-label="Ordenar por" value={sortBy} onChange={(e) => setSortBy(e.target.value as 'name' | 'cr_asc' | 'cr_desc' | 'xp_desc')}>
+              <option value="name">Ordenar: Nome</option>
+              <option value="cr_asc">Ordenar: ND ↑</option>
+              <option value="cr_desc">Ordenar: ND ↓</option>
+              <option value="xp_desc">Ordenar: XP ↓</option>
+            </select>
+          </div>
+          <ActiveFilters
+            filters={[
+              { value: type, clear: setType },
+              { value: sizeFilter, clear: setSizeFilter },
+              { value: group, clear: setGroup },
+            ]}
+          />
+        </>
       }
       row={(m) => (
         <>

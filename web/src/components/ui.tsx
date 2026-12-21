@@ -1,14 +1,4 @@
 import type { ReactNode } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-
-export function Markdown({ children }: { children: string }) {
-  return (
-    <div className="md">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
-    </div>
-  )
-}
 
 export function Collapsible({ title, meta, children, open }: { title: ReactNode; meta?: ReactNode; children: ReactNode; open?: boolean }) {
   return (
@@ -136,5 +126,24 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
     <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'note'}>
       {children}
     </div>
+  )
+}
+
+/** Bloco curto de orientação no topo de cada etapa explicando o impacto na ficha. */
+export function StepGuide({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className="step-guide" role="note">
+      {title && <strong className="step-guide-title">{title}</strong>}
+      <div className="step-guide-body">{children}</div>
+    </div>
+  )
+}
+
+/** Rótulo com dica acessível ao passar o mouse ou focar (ex.: CA, Mod., Prof.). */
+export function TermHint({ label, tip }: { label: string; tip: string }) {
+  return (
+    <abbr className="term-hint" title={tip}>
+      {label}
+    </abbr>
   )
 }

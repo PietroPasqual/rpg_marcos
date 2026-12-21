@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react'
 import type { Catalog } from '../api/types'
 import { Notice } from '../components/ui'
+import { useEdgeScroll } from '../components/feedback'
 import { BookSearch } from './BookSearch'
 import { ArmorPage, BackgroundsPage, ClassesPage, FeatsPage, GearPage, MagicItemsPage, MonstersPage, SpeciesPage, SpellsPage, SubclassesPage, ToolsPage, WeaponsPage } from './pages/CatalogPages'
 import { GlossaryPage } from './pages/GlossaryPage'
@@ -8,7 +10,32 @@ import { BOOK_SECTIONS, bookHref } from './sections'
 
 const GROUPS = [...new Set(BOOK_SECTIONS.map((s) => s.group))]
 
-function BookHome() {
+function sectionCount(id: string, catalog: Catalog): string | null {
+  switch (id) {
+    case 'classes':
+      return `${catalog.classes.length}`
+    case 'especies':
+      return `${catalog.species.length}`
+    case 'antecedentes':
+      return `${catalog.backgrounds.length}`
+    case 'talentos':
+      return `${catalog.feats.length}`
+    case 'magias':
+      return `${catalog.spells.length}`
+    case 'armas':
+      return `${catalog.weapons.length}`
+    case 'armaduras':
+      return `${catalog.armor.length}`
+    case 'ferramentas':
+      return `${catalog.tools.length}`
+    case 'equipamentos':
+      return `${catalog.gear.length}`
+    default:
+      return null
+  }
+}
+
+function BookHome({ catalog }: { catalog: Catalog }) {
   return (
     <div className="book-home">
       <h2>Livro de Regras</h2>
@@ -20,11 +47,15 @@ function BookHome() {
         <section key={group}>
           <h3>{group}</h3>
           <div className="card-grid card-grid-sm">
-            {BOOK_SECTIONS.filter((s) => s.group === group).map((s) => (
-              <a key={s.id} className="part-card book-card" href={bookHref(s.id)}>
-                {s.label}
-              </a>
-            ))}
+            {BOOK_SECTIONS.filter((s) => s.group === group).map((s) => {
+              const count = sectionCount(s.id, catalog)
+              return (
+                <a key={s.id} className="part-card book-card" href={bookHref(s.id)}>
+                  <span>{s.label}</span>
+                  {count && <span className="book-card-count muted">{count}</span>}
+                </a>
+              )
+            })}
           </div>
         </section>
       ))}
@@ -32,7 +63,7 @@ function BookHome() {
   )
 }
 
-function Section({ id, slug, catalog }: { id: string; slug?: string; catalog: Catalog }) {
+export function BookSection({ id, slug, catalog }: { id: string; slug?: string; catalog: Catalog }) {
   switch (id) {
     case 'regras':
       return <RulesReader slug={slug} />
@@ -74,9 +105,19 @@ function Section({ id, slug, catalog }: { id: string; slug?: string; catalog: Ca
 export function BookApp({ catalog, segments }: { catalog: Catalog; segments: string[] }) {
   const [id, slug] = segments
   const current = id === 'subclasses' ? 'classes' : id
+  const nav = useRef<HTMLElement>(null)
+  useEdgeScroll(nav, current)
+
+  // Um verbete ou seção nova começa do topo; ao voltar para a lista, o navegador devolve a posição anterior.
+  // O leitor de regras rola sozinho até a seção pedida.
+  const previous = useRef(id)
+  useEffect(() => {
+    if ((slug && id !== 'regras') || previous.current !== id) window.scrollTo({ top: 0 })
+    previous.current = id
+  }, [id, slug])
   return (
     <div className="book">
-      <nav className="book-nav no-print" aria-label="Seções do livro">
+      <nav ref={nav} className="book-nav edge-scroll no-print" aria-label="Seções do livro">
         <a href={bookHref('')} className={!id ? 'active' : ''}>
           Início
         </a>
@@ -87,7 +128,7 @@ export function BookApp({ catalog, segments }: { catalog: Catalog; segments: str
         ))}
       </nav>
       <BookSearch catalog={catalog} />
-      {id ? <Section key={id} id={id} slug={slug} catalog={catalog} /> : <BookHome />}
+      {id ? <BookSection key={id} id={id} slug={slug} catalog={catalog} /> : <BookHome catalog={catalog} />}
     </div>
   )
 }

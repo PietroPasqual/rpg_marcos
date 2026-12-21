@@ -1,5 +1,6 @@
 import type { Catalog, ClassData, SubclassData } from '../../api/types'
-import { Chip, Markdown } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Chip } from '../../components/ui'
 import { ABILITY_LABEL } from '../../domain/srd'
 import { bookHref } from '../sections'
 
@@ -108,6 +109,26 @@ export function ClassDetail({ cls, catalog }: { cls: ClassData; catalog: Catalog
           <Markdown>{f.description}</Markdown>
         </section>
       ))}
+
+      {cls.spellcasting_ability && (() => {
+        const classSpells = catalog.spells.filter((sp) => sp.class_lists.includes(cls.slug))
+        if (classSpells.length === 0) return null
+        const cantrips = classSpells.filter((sp) => sp.level === 0).length
+        const leveled = classSpells.length - cantrips
+        return (
+          <section className="feature">
+            <h3>Magias de {cls.name}</h3>
+            <p className="muted">
+              {cantrips} truques · {leveled} magias de círculo ({classSpells.length} no total no SRD 5.2.1).
+            </p>
+            <p>
+              <a className="btn btn-sm" href={`${bookHref('magias')}?class=${encodeURIComponent(cls.slug)}`}>
+                Abrir lista completa de magias de {cls.name}
+              </a>
+            </p>
+          </section>
+        )
+      })()}
 
       {subclasses.length > 0 && (
         <>

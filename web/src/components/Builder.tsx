@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalog } from '../api/types'
 import type { Character } from '../domain/character'
 import { autofill } from '../domain/autofill'
@@ -17,7 +17,10 @@ import { EquipmentStep } from './steps/EquipmentStep'
 import { OriginStep } from './steps/OriginStep'
 import { SpellsStep } from './steps/SpellsStep'
 import type { StepProps } from './steps/types'
-import { Notice } from './ui'
+import { RollingNumber, useEdgeScroll } from './feedback'
+import { Icon } from './Icon'
+import { Notice, TermHint } from './ui'
+import { toast } from '../state/toast'
 
 export type BuilderStep = StepId | 'sheet'
 
@@ -39,9 +42,11 @@ function StepView({ step, ...props }: StepProps & { step: StepId }) {
 
 const ORDER: BuilderStep[] = [...STEPS.map((s) => s.id), 'sheet']
 
-export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: string; step: BuilderStep; go: (path: string) => void }) {
+export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog; id: string; step: BuilderStep; go: (path: string) => void; onSearch: () => void }) {
   const [character, setCharacter] = useState<Character | null>(() => loadCharacters().find((c) => c.id === id) ?? null)
   const [saveFailed, setSaveFailed] = useState(false)
+  const steps = useRef<HTMLOListElement>(null)
+  useEdgeScroll(steps, step)
 
   const change = useCallback(
     (mutate: (c: Character) => Character) => setCharacter((prev) => (prev ? { ...prune(mutate(prev), catalog), updatedAt: new Date().toISOString() } : prev)),
@@ -95,11 +100,25 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
         <div className="head-actions">
           {saveFailed && <span className="save-error">Não foi possível salvar no navegador</span>}
           {character.classSlug && (
-            <button type="button" className="btn btn-ghost" title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu." onClick={() => change((c) => autofill(c, catalog))}>
+            <button type="button" className="btn btn-ghost" title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu." onClick={() => {
+              change((c) => autofill(c, catalog))
+              toast('Escolhas que faltavam foram preenchidas')
+            }}>
               Preencher o que falta
             </button>
           )}
-          <button type="button" className="btn btn-ghost" onClick={() => downloadCharacter(character)}>
+          <button type="button" className="btn btn-ghost" onClick={onSearch}>
+            <Icon name="search" size={18} />
+            Consultar regras
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              downloadCharacter(character)
+              toast('Ficha exportada em JSON')
+            }}
+          >
             Exportar JSON
           </button>
           {step === 'sheet' && (
@@ -111,7 +130,7 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
       </header>
 
       <nav className="steps-nav no-print" aria-label="Etapas da criação">
-        <ol>
+        <ol ref={steps} className="edge-scroll">
           {STEPS.map((s, i) => {
             const pending = pendingByStep(s.id)
             return (
@@ -119,18 +138,31 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
                 <button type="button" className={step === s.id ? 'current' : ''} aria-current={step === s.id ? 'step' : undefined} onClick={() => goStep(s.id)}>
                   <span className="step-number">{i + 1}</span>
                   <span className="step-label">{s.label}</span>
-                  {pending > 0 ? <span className="badge badge-warn" title={`${pending} pendência(s)`}>{pending}</span> : character.classSlug && <span className="badge badge-ok" aria-label="Completa">✓</span>}
+                  {pending > 0 ? <span className="badge badge-warn" title={`${pending} pendência(s)`}>{pending}</span> : character.classSlug && <span className="badge badge-ok" role="img" aria-label="Completa"><Icon name="check" size={14} draw /></span>}
                 </button>
               </li>
             )
           })}
           <li>
             <button type="button" className={step === 'sheet' ? 'current' : ''} aria-current={step === 'sheet' ? 'step' : undefined} onClick={() => goStep('sheet')}>
-              <span className="step-number">★</span>
+              <span className="step-number"><Icon name="star" size={14} /></span>
               <span className="step-label">Ficha</span>
             </button>
           </li>
         </ol>
+        <div className="progress-wrap" aria-hidden="true">
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{
+                width: `${Math.round((STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length / STEPS.length) * 100)}%`,
+              }}
+            />
+          </div>
+          <small className="muted">
+            {STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length} de {STEPS.length} etapas completas
+          </small>
+        </div>
       </nav>
 
       <div className={`builder-body ${step === 'sheet' ? 'is-sheet' : ''}`}>
@@ -147,20 +179,20 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             </p>
             <div className="summary-stats">
               <div>
-                <span>CA</span>
-                <strong>{derived.ac.value}</strong>
+                <TermHint label="CA" tip="Classe de Armadura: quanto maior, mais difícil acertar você." />
+                <strong><RollingNumber value={derived.ac.value} /></strong>
               </div>
               <div>
-                <span>PV</span>
-                <strong>{derived.hp}</strong>
+                <TermHint label="PV" tip="Pontos de Vida máximos do personagem." />
+                <strong><RollingNumber value={derived.hp} /></strong>
               </div>
               <div>
-                <span>Vel.</span>
-                <strong>{derived.speed}</strong>
+                <TermHint label="Vel." tip="Deslocamento base por turno (em pés)." />
+                <strong><RollingNumber value={derived.speed} /></strong>
               </div>
               <div>
-                <span>Prof.</span>
-                <strong>{formatBonus(derived.proficiencyBonus)}</strong>
+                <TermHint label="Prof." tip="Bônus de Proficiência somado no que você treina." />
+                <strong><RollingNumber value={formatBonus(derived.proficiencyBonus)} /></strong>
               </div>
             </div>
             <div className="summary-abilities">
@@ -174,7 +206,12 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             </div>
             <h3>Pendências</h3>
             {required.length === 0 ? (
-              <p className="ok-text">Tudo certo! Veja a ficha completa.</p>
+              <div className="summary-ok">
+                <p className="ok-text">Tudo pronto! Sua ficha está completa.</p>
+                <button type="button" className="btn btn-sm summary-cta" onClick={() => goStep('sheet')}>
+                  Abrir ficha completa →
+                </button>
+              </div>
             ) : (
               <ul className="issue-list">
                 {required.slice(0, 8).map((issue, i) => (

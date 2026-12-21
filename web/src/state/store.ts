@@ -1,7 +1,7 @@
 // Armazenamento das fichas no navegador (localStorage), com exportação/importação em arquivo JSON.
 // Quando há login, o módulo de sincronização (sync.ts) envia as mudanças para o servidor de contas.
 
-import { newId, normalizeCharacter, type Character } from '../domain/character'
+import { newCharacter, newId, normalizeCharacter, type Character } from '../domain/character'
 
 const KEY = 'dnd5e-builder:characters:v1'
 const TOMBSTONES_KEY = 'dnd5e-builder:deleted:v1'
@@ -79,6 +79,12 @@ export function deleteCharacter(id: string): void {
   removeCharacterQuiet(id)
   writeTombstones({ ...readTombstones(), [id]: new Date().toISOString() })
   listeners.forEach((l) => l({ kind: 'delete', id }))
+}
+
+export function createCharacter(): Character {
+  const character = newCharacter()
+  saveCharacter(character)
+  return character
 }
 
 export function duplicateCharacter(id: string): Character | null {

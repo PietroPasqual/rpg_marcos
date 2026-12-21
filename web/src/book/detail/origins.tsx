@@ -1,5 +1,6 @@
 import type { BackgroundData, Catalog, FeatData, SpeciesData } from '../../api/types'
-import { Chip, Markdown } from '../../components/ui'
+import { Markdown } from '../../components/Markdown'
+import { Chip } from '../../components/ui'
 import { ABILITY_LABEL } from '../../domain/srd'
 import { bookHref } from '../sections'
 
@@ -54,7 +55,8 @@ export function BackgroundDetail({ background, catalog }: { background: Backgrou
   )
 }
 
-export function FeatDetail({ feat }: { feat: FeatData }) {
+export function FeatDetail({ feat, catalog }: { feat: FeatData; catalog?: Catalog }) {
+  const grantingBackgrounds = catalog ? catalog.backgrounds.filter((b) => b.origin_feat_slug === feat.slug) : []
   return (
     <article className="entry">
       <h2>{feat.name}</h2>
@@ -69,6 +71,18 @@ export function FeatDetail({ feat }: { feat: FeatData }) {
           <Markdown>{`**${b.name}.** ${b.description}`}</Markdown>
         </section>
       ))}
+      {grantingBackgrounds.length > 0 && (
+        <section className="feature">
+          <h4>Concedido pelos antecedentes</h4>
+          <p className="chips">
+            {grantingBackgrounds.map((b) => (
+              <a key={b.slug} className="chip chip-link" href={bookHref('antecedentes', b.slug)}>
+                {b.name}
+              </a>
+            ))}
+          </p>
+        </section>
+      )}
     </article>
   )
 }
