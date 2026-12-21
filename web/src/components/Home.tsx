@@ -71,7 +71,25 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
 
       {characters.length === 0 ? (
         <div className="empty">
-          <p>Você ainda não criou nenhum personagem.</p>
+          <p><strong>Você ainda não criou nenhum personagem.</strong></p>
+          <p className="muted">Monte sua ficha em poucos minutos com explicações em cada passo:</p>
+          <ol className="onboard-grid">
+            <li>
+              <span className="onboard-num">1</span>
+              <strong>Classe e Origem</strong>
+              <span className="muted">Defina seu estilo de jogo, espécie e antecedente.</span>
+            </li>
+            <li>
+              <span className="onboard-num">2</span>
+              <strong>Atributos e Escolhas</strong>
+              <span className="muted">Distribua pontos, perícias, talentos, magias e itens.</span>
+            </li>
+            <li>
+              <span className="onboard-num">3</span>
+              <strong>Ficha Pronta</strong>
+              <span className="muted">Revise cálculos automáticos, salve ou imprima em PDF.</span>
+            </li>
+          </ol>
           <button type="button" className="btn" onClick={create}>
             Criar meu primeiro personagem
           </button>

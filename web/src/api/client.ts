@@ -153,9 +153,18 @@ export async function searchCatalog(query: string, limitPerType = 6): Promise<Se
   const index = await staticJson<IndexEntry[]>('search-index.json')
   const results: Record<string, SearchResult[]> = {}
   let total = 0
-  for (const e of index) {
+  const matched = index
+    .filter((e) => e.n.toLowerCase().includes(term))
+    .sort((a, b) => {
+      const an = a.n.toLowerCase()
+      const bn = b.n.toLowerCase()
+      const ra = an === term ? 0 : an.startsWith(term) ? 1 : 2
+      const rb = bn === term ? 0 : bn.startsWith(term) ? 1 : 2
+      return ra - rb || an.localeCompare(bn)
+    })
+  for (const e of matched) {
     const bucket = (results[e.t] ??= [])
-    if (bucket.length < limitPerType && e.n.toLowerCase().includes(term)) {
+    if (bucket.length < limitPerType) {
       bucket.push({ entity_type: e.t, slug: e.s, name: e.n, summary: e.d })
       total++
     }

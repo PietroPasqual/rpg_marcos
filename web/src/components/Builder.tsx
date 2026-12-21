@@ -17,7 +17,7 @@ import { EquipmentStep } from './steps/EquipmentStep'
 import { OriginStep } from './steps/OriginStep'
 import { SpellsStep } from './steps/SpellsStep'
 import type { StepProps } from './steps/types'
-import { Notice } from './ui'
+import { Notice, TermHint } from './ui'
 
 export type BuilderStep = StepId | 'sheet'
 
@@ -131,6 +131,19 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             </button>
           </li>
         </ol>
+        <div className="progress-wrap" aria-hidden="true">
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{
+                width: `${Math.round((STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length / STEPS.length) * 100)}%`,
+              }}
+            />
+          </div>
+          <small className="muted">
+            {STEPS.filter((s) => pendingByStep(s.id) === 0 && character.classSlug).length} de {STEPS.length} etapas completas
+          </small>
+        </div>
       </nav>
 
       <div className={`builder-body ${step === 'sheet' ? 'is-sheet' : ''}`}>
@@ -147,19 +160,19 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             </p>
             <div className="summary-stats">
               <div>
-                <span>CA</span>
+                <TermHint label="CA" tip="Classe de Armadura: quanto maior, mais difícil acertar você." />
                 <strong>{derived.ac.value}</strong>
               </div>
               <div>
-                <span>PV</span>
+                <TermHint label="PV" tip="Pontos de Vida máximos do personagem." />
                 <strong>{derived.hp}</strong>
               </div>
               <div>
-                <span>Vel.</span>
+                <TermHint label="Vel." tip="Deslocamento base por turno (em pés)." />
                 <strong>{derived.speed}</strong>
               </div>
               <div>
-                <span>Prof.</span>
+                <TermHint label="Prof." tip="Bônus de Proficiência somado no que você treina." />
                 <strong>{formatBonus(derived.proficiencyBonus)}</strong>
               </div>
             </div>
@@ -174,7 +187,12 @@ export function Builder({ catalog, id, step, go }: { catalog: Catalog; id: strin
             </div>
             <h3>Pendências</h3>
             {required.length === 0 ? (
-              <p className="ok-text">Tudo certo! Veja a ficha completa.</p>
+              <div className="summary-ok">
+                <p className="ok-text">Tudo pronto! Sua ficha está completa.</p>
+                <button type="button" className="btn btn-sm summary-cta" onClick={() => goStep('sheet')}>
+                  Abrir ficha completa →
+                </button>
+              </div>
             ) : (
               <ul className="issue-list">
                 {required.slice(0, 8).map((issue, i) => (

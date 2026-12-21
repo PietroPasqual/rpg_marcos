@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Catalog, EquipmentOption, ItemType } from '../../api/types'
 import { addItem, applyEquipmentOption, removeItem, resolveChoice, setEquipped, setQuantity } from '../../domain/equipment'
 import { lookup } from '../../domain/lookup'
-import { Notice, OptionCard, Section } from '../ui'
+import { Notice, OptionCard, Section, StepGuide } from '../ui'
 import type { StepProps } from './types'
 
 const TYPE_LABEL: Record<ItemType, string> = { weapon: 'Arma', armor: 'Armadura', tool: 'Ferramenta', gear: 'Equipamento' }
@@ -42,6 +42,9 @@ export function EquipmentStep({ character, derived, catalog, change }: StepProps
     <div className="step">
       <h2>Equipamento</h2>
       <p className="lead">Escolha o equipamento inicial da classe e do antecedente (ou o ouro no lugar dele). Depois você pode ajustar o inventário livremente.</p>
+      <StepGuide title="Dica prática na hora de equipar">
+        Pacotes prontos (opção <strong>A</strong>) facilitam começar rápido. Pegar <strong>ouro</strong> deixa você comprar exatamente o que quer. Lembre-se de marcar armas e armaduras como <strong>Equipado</strong> no inventário para que a <strong>CA</strong> e os <strong>ataques</strong> apareçam calculados na ficha.
+      </StepGuide>
 
       {plan.cls ? (
         <OptionList title={`Equipamento inicial de ${plan.cls.name}`} options={plan.cls.starting_equipment_options} selected={character.classEquipment} onSelect={(label) => change((c) => applyEquipmentOption(c, catalog, 'class', label))} />

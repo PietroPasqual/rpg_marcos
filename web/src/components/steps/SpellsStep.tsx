@@ -5,7 +5,7 @@ import { formatBonus } from '../../domain/derive'
 import type { ClassPlan } from '../../domain/plan'
 import { spellPools } from '../../domain/spells'
 import { ABILITY_LABEL } from '../../domain/srd'
-import { Chip, Markdown, Notice, Section } from '../ui'
+import { Chip, Markdown, Notice, Section, StepGuide } from '../ui'
 import type { StepProps } from './types'
 
 const levelLabel = (level: number) => (level === 0 ? 'Truque' : `Nível ${level}`)
@@ -159,6 +159,9 @@ export function SpellsStep(props: StepProps) {
   return (
     <div className="step">
       <h2>Magias</h2>
+      <StepGuide title="Entendendo sua conjuração">
+        <strong>Truques</strong> podem ser usados à vontade. <strong>Magias de nível 1+</strong> gastam <em>Espaços de Magia</em>. <strong>CD</strong> é o número que o inimigo precisa igualar para resistir; <strong>Conc.</strong> exige manter foco (só uma por vez); <strong>Ritual</strong> leva +10 min sem gastar espaço.
+      </StepGuide>
       {casters.length === 0 ? (
         <Notice>{plan.classes.map((c) => c.cls.name).join(' e ')} não conjura magias neste nível. Se sua espécie ou algum talento concede magias, elas aparecem abaixo e na ficha.</Notice>
       ) : (

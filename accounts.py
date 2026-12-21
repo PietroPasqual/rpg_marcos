@@ -60,8 +60,16 @@ MAX_CHARACTER_BYTES = 512 * 1024
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 200
 
-_connect_args = {"check_same_thread": False} if ACCOUNTS_DATABASE_URL.startswith("sqlite") else {}
-accounts_engine = create_engine(ACCOUNTS_DATABASE_URL, connect_args=_connect_args, future=True, pool_pre_ping=True)
+_is_sqlite = ACCOUNTS_DATABASE_URL.startswith("sqlite")
+_connect_args: dict[str, Any] = {"check_same_thread": False} if _is_sqlite else {"prepare_threshold": None}
+_engine_kwargs: dict[str, Any] = {"connect_args": _connect_args, "future": True, "pool_pre_ping": True}
+if not _is_sqlite:
+    _engine_kwargs.update(
+        pool_size=int(os.getenv("ACCOUNTS_DB_POOL_SIZE", "5")),
+        max_overflow=int(os.getenv("ACCOUNTS_DB_MAX_OVERFLOW", "10")),
+        pool_recycle=int(os.getenv("ACCOUNTS_DB_POOL_RECYCLE", "300")),
+    )
+accounts_engine = create_engine(ACCOUNTS_DATABASE_URL, **_engine_kwargs)
 AccountsSession = sessionmaker(bind=accounts_engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 

@@ -4,8 +4,17 @@ import { emptyScores, type AbilityMethod } from '../../domain/character'
 import { formatBonus } from '../../domain/derive'
 import { ABILITIES, ABILITY_LABEL, POINT_BUY_BUDGET, STANDARD_ARRAY } from '../../domain/srd'
 import { pointBuyCost } from '../../domain/validation'
-import { Notice, Section } from '../ui'
+import { Chip, Notice, Section, StepGuide, TermHint } from '../ui'
 import type { StepProps } from './types'
+
+const ABILITY_DESC: Record<Ability, string> = {
+  STR: 'Ataques corpo a corpo pesados, Atletismo e carga.',
+  DEX: 'Iniciativa, CA (armadura leve/média), armas leves/à distância e Furtividade.',
+  CON: 'Pontos de Vida (PV) por nível e testes para manter Concentração.',
+  INT: 'Conhecimento, Investigação e magias arcanas (Mago).',
+  WIS: 'Percepção, Intuição, Sobrevivência e magias divinas/naturais.',
+  CHA: 'Persuasão, Enganação e magias de Bardo, Feiticeiro, Bruxo e Paladino.',
+}
 
 const METHODS: { id: AbilityMethod; label: string; hint: string }[] = [
   { id: 'standard', label: 'Matriz Padrão', hint: 'Distribua os valores 15, 14, 13, 12, 10 e 8, cada um uma vez.' },
@@ -34,6 +43,9 @@ export function AbilitiesStep({ character, derived, change }: StepProps) {
       <p className="lead">
         Os seis atributos definem o que seu personagem faz bem. {primary.length > 0 && <>Para {derived.plan.cls?.name}, o mais importante é <strong>{primary.map((a) => ABILITY_LABEL[a]).join(derived.plan.cls?.primary_ability_logic === 'AND' ? ' e ' : ' ou ')}</strong>.</>}
       </p>
+      <StepGuide title="Como ler o Modificador (Mod.)">
+        O valor total vai de 3 a 20, mas nas rolagens você soma o <strong>modificador</strong>: <code>(Total − 10) ÷ 2</code> arredondado para baixo. Por isso, <strong>14</strong> e <strong>15</strong> dão o mesmo <strong>+2</strong> (e só números pares sobem o bônus).
+      </StepGuide>
 
       <div className="segmented" role="group" aria-label="Método de geração">
         {METHODS.map((m) => (
@@ -64,7 +76,7 @@ export function AbilitiesStep({ character, derived, change }: StepProps) {
               <th>Base</th>
               <th>Bônus</th>
               <th>Total</th>
-              <th>Mod.</th>
+              <th><TermHint label="Mod." tip="Valor realmente somado nos dados: (Total - 10) / 2 arredondado para baixo." /></th>
             </tr>
           </thead>
           <tbody>
@@ -72,8 +84,12 @@ export function AbilitiesStep({ character, derived, change }: StepProps) {
               const info = derived.scores[a]
               return (
                 <tr key={a} className={primary.includes(a) ? 'primary' : ''}>
-                  <th scope="row">
-                    {ABILITY_LABEL[a]} <span className="muted">{a}</span>
+                  <th scope="row" className="ability-cell">
+                    <span>
+                      {ABILITY_LABEL[a]} <span className="muted">{a}</span>{' '}
+                      {primary.includes(a) && <Chip tone="accent">Principal</Chip>}
+                    </span>
+                    <small className="ability-desc muted">{ABILITY_DESC[a]}</small>
                   </th>
                   <td>
                     {method === 'standard' && (

@@ -8,7 +8,32 @@ import { BOOK_SECTIONS, bookHref } from './sections'
 
 const GROUPS = [...new Set(BOOK_SECTIONS.map((s) => s.group))]
 
-function BookHome() {
+function sectionCount(id: string, catalog: Catalog): string | null {
+  switch (id) {
+    case 'classes':
+      return `${catalog.classes.length}`
+    case 'especies':
+      return `${catalog.species.length}`
+    case 'antecedentes':
+      return `${catalog.backgrounds.length}`
+    case 'talentos':
+      return `${catalog.feats.length}`
+    case 'magias':
+      return `${catalog.spells.length}`
+    case 'armas':
+      return `${catalog.weapons.length}`
+    case 'armaduras':
+      return `${catalog.armor.length}`
+    case 'ferramentas':
+      return `${catalog.tools.length}`
+    case 'equipamentos':
+      return `${catalog.gear.length}`
+    default:
+      return null
+  }
+}
+
+function BookHome({ catalog }: { catalog: Catalog }) {
   return (
     <div className="book-home">
       <h2>Livro de Regras</h2>
@@ -20,11 +45,15 @@ function BookHome() {
         <section key={group}>
           <h3>{group}</h3>
           <div className="card-grid card-grid-sm">
-            {BOOK_SECTIONS.filter((s) => s.group === group).map((s) => (
-              <a key={s.id} className="part-card book-card" href={bookHref(s.id)}>
-                {s.label}
-              </a>
-            ))}
+            {BOOK_SECTIONS.filter((s) => s.group === group).map((s) => {
+              const count = sectionCount(s.id, catalog)
+              return (
+                <a key={s.id} className="part-card book-card" href={bookHref(s.id)}>
+                  <span>{s.label}</span>
+                  {count && <span className="book-card-count muted">{count}</span>}
+                </a>
+              )
+            })}
           </div>
         </section>
       ))}
@@ -87,7 +116,7 @@ export function BookApp({ catalog, segments }: { catalog: Catalog; segments: str
         ))}
       </nav>
       <BookSearch catalog={catalog} />
-      {id ? <Section key={id} id={id} slug={slug} catalog={catalog} /> : <BookHome />}
+      {id ? <Section key={id} id={id} slug={slug} catalog={catalog} /> : <BookHome catalog={catalog} />}
     </div>
   )
 }

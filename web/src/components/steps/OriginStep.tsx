@@ -1,7 +1,7 @@
 import type { Ability } from '../../api/types'
 import { selectBackground, selectSpecies } from '../../domain/actions'
 import { ABILITY_LABEL, SKILLS } from '../../domain/srd'
-import { Chip, Collapsible, Markdown, Notice, OptionCard, Section, SelectField } from '../ui'
+import { Chip, Collapsible, Markdown, Notice, OptionCard, Section, SelectField, StepGuide } from '../ui'
 import type { StepProps } from './types'
 
 export function OriginStep({ character, derived, catalog, change }: StepProps) {
@@ -17,6 +17,9 @@ export function OriginStep({ character, derived, catalog, change }: StepProps) {
     <div className="step">
       <h2>Origem do personagem</h2>
       <p className="lead">Sua espécie e seu antecedente contam de onde você vem. Na edição de 2024, é o antecedente (e não a espécie) que aumenta seus atributos.</p>
+      <StepGuide title="O que cada escolha define">
+        <strong>Espécie</strong> define tamanho, deslocamento, visão no escuro e traços biológicos/mágicos. <strong>Antecedente</strong> define seu passado: 2 perícias, 1 ferramenta, 1 <em>Talento de Origem</em> e os bônus de atributo (<strong>+2/+1</strong> ou <strong>+1/+1/+1</strong>).
+      </StepGuide>
 
       <Section title="Espécie">
         <div className="card-grid">
@@ -80,6 +83,11 @@ export function OriginStep({ character, derived, catalog, change }: StepProps) {
           {catalog.backgrounds.map((b) => (
             <OptionCard key={b.slug} selected={character.backgroundSlug === b.slug} onClick={() => change((c) => selectBackground(c, b.slug, catalog))} title={b.name} subtitle={`Talento: ${b.origin_feat_name}`}>
               <span className="option-text">{b.skill_proficiencies.join(' e ')}</span>
+              <span className="chips">
+                {b.ability_scores.map((a) => (
+                  <Chip key={a} tone="muted">{a}</Chip>
+                ))}
+              </span>
             </OptionCard>
           ))}
         </div>

@@ -138,3 +138,22 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
     </div>
   )
 }
+
+/** Bloco curto de orientação no topo de cada etapa explicando o impacto na ficha. */
+export function StepGuide({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className="step-guide" role="note">
+      {title && <strong className="step-guide-title">{title}</strong>}
+      <div className="step-guide-body">{children}</div>
+    </div>
+  )
+}
+
+/** Rótulo com dica acessível ao passar o mouse ou focar (ex.: CA, Mod., Prof.). */
+export function TermHint({ label, tip }: { label: string; tip: string }) {
+  return (
+    <abbr className="term-hint" title={tip}>
+      {label}
+    </abbr>
+  )
+}

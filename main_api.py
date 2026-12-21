@@ -13,7 +13,7 @@ import math
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path as FilePath
-from typing import Annotated, Any, Callable, Generator, Type, TypeVar
+from typing import Annotated, Any, Callable, Generator, Literal, Type, TypeVar
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -347,6 +347,39 @@ def about_catalog(session: Annotated[Session, Depends(get_db)]) -> dict[str, Any
     }
 
 
+@app.get("/api/v1/catalog/facets", tags=["Health"])
+def catalog_facets(session: Annotated[Session, Depends(get_db)]) -> dict[str, Any]:
+    """Valores distintos disponíveis para montar barras de filtro dinâmicas no cliente."""
+    spells = session.execute(select(SpellModel.school, SpellModel.damage_types)).all()
+    weapons = session.execute(select(WeaponModel.category, WeaponModel.damage_type, WeaponModel.properties)).all()
+    armors = session.execute(select(ArmorModel.category)).scalars().all()
+    gear_cats = session.execute(select(AdventuringGearModel.category)).scalars().all()
+    magic_items = session.execute(select(MagicItemModel.rarity, MagicItemModel.item_category)).all()
+    monsters = session.execute(select(MonsterModel.creature_type, MonsterModel.size)).all()
+    feats = session.execute(select(FeatModel.category)).scalars().all()
+    rule_tags = session.execute(select(RuleGlossaryModel.tag)).scalars().all()
+    casting_classes = session.execute(
+        select(ClassModel.slug, ClassModel.name).where(ClassModel.spellcasting_ability.is_not(None)).order_by(ClassModel.name.asc())
+    ).all()
+
+    return {
+        "spell_schools": sorted({s for s, _ in spells if s}),
+        "spell_damage_types": sorted({d for _, dts in spells for d in (dts or [])}),
+        "spellcasting_classes": [{"slug": slug, "name": name} for slug, name in casting_classes],
+        "weapon_categories": sorted({c for c, _, _ in weapons if c}),
+        "weapon_damage_types": sorted({d for _, d, _ in weapons if d}),
+        "weapon_properties": sorted({prop for _, _, props in weapons for prop in (props or [])}),
+        "armor_categories": sorted({c for c in armors if c}),
+        "gear_categories": sorted({c for c in gear_cats if c}),
+        "magic_item_rarities": sorted({r for r, _ in magic_items if r}),
+        "magic_item_categories": sorted({c for _, c in magic_items if c}),
+        "monster_types": sorted({t for t, _ in monsters if t}),
+        "monster_sizes": sorted({sz for _, sizes in monsters for sz in (sizes or [])}),
+        "feat_categories": sorted({c for c in feats if c}),
+        "rule_tags": sorted({t for t in rule_tags if t}),
+    }
+
+
 # --- DOMÍNIO 1: CLASSES, SUBCLASSES E FEATURE OPTIONS ---
 
 
@@ -431,7 +464,57 @@ def get_class_single_level(
     for row in schema.level_table:
         if row.level == level:
             return row
-    raise HTTPException(status_code=404, detail=f"Level {level} not found in the level table of class '{slug}'.")
+    raise CatalogNotFoundError(
+        entity_name=f"level {level} in class",
+        slug=slug,
+        instance_path=str(request.url.path),
+        suggestions=[],
+    )
+
+
+@app.get(
+    "/api/v1/classes/{slug}/spells",
+    response_model=PaginatedResponse[SpellSchema],
+    responses={404: {"model": ProblemDetailsSchema}},
+    tags=["1. Classes & Subclasses"],
+)
+def list_class_spells(
+    slug: str,
+    request: Request,
+    response: Response,
+    session: Annotated[Session, Depends(get_db)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 50,
+    level: Annotated[int | None, Query(ge=0, le=9)] = None,
+    school: Annotated[SpellSchoolEnum | None, Query()] = None,
+    concentration: Annotated[bool | None, Query()] = None,
+    ritual: Annotated[bool | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+) -> PaginatedResponse[SpellSchema]:
+    _ = get_by_slug_or_404(session, ClassModel, slug, "class", request, response)
+    clean_slug = slug.lower().strip()
+    stmt = select(SpellModel)
+    if level is not None:
+        stmt = stmt.where(SpellModel.level == level)
+    if school:
+        stmt = stmt.where(SpellModel.school == school.value)
+    if concentration is not None:
+        stmt = stmt.where(SpellModel.concentration.is_(concentration))
+    if ritual is not None:
+        stmt = stmt.where(SpellModel.ritual.is_(ritual))
+    if q:
+        stmt = stmt.where(or_(ilike(SpellModel.name, q), ilike(SpellModel.description, q)))
+    post_filters: list[Callable[[Any], bool]] = [
+        lambda s: clean_slug in [cl.lower() for cl in s.class_lists]
+    ]
+    return paginate_query(
+        session,
+        stmt.order_by(SpellModel.level.asc(), SpellModel.name.asc()),
+        page,
+        size,
+        SpellSchema,
+        post_filters,
+    )
 
 
 @app.get("/api/v1/subclasses", response_model=PaginatedResponse[SubclassSchema], tags=["1. Classes & Subclasses"])
@@ -542,14 +625,22 @@ def list_species(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 20,
     creature_type: Annotated[str | None, Query()] = None,
+    species_size: Annotated[str | None, Query(alias="size_option", description="Filtra por tamanho suportado (ex.: Small, Medium)")] = None,
+    has_darkvision: Annotated[bool | None, Query()] = None,
     q: Annotated[str | None, Query()] = None,
 ) -> PaginatedResponse[SpeciesSchema]:
     stmt = select(SpeciesModel)
     if creature_type:
         stmt = stmt.where(func.lower(SpeciesModel.creature_type) == creature_type.lower().strip())
+    if has_darkvision is not None:
+        stmt = stmt.where(SpeciesModel.darkvision_ft.is_not(None) if has_darkvision else SpeciesModel.darkvision_ft.is_(None))
     if q:
         stmt = stmt.where(or_(ilike(SpeciesModel.name, q), ilike(SpeciesModel.description, q)))
-    return paginate_query(session, stmt.order_by(SpeciesModel.name.asc()), page, size, SpeciesSchema)
+    post_filters: list[Callable[[Any], bool]] = []
+    if species_size:
+        sz_low = species_size.lower().strip()
+        post_filters.append(lambda sp: any(sz_low == s.lower() for s in sp.sizes))
+    return paginate_query(session, stmt.order_by(SpeciesModel.name.asc()), page, size, SpeciesSchema, post_filters)
 
 
 @app.get(
@@ -775,6 +866,7 @@ def list_weapons(
     category: Annotated[str | None, Query()] = None,
     mastery: Annotated[str | None, Query(description="Slug da maestria (ex.: sap, cleave, vex, nick)")] = None,
     damage_type: Annotated[str | None, Query()] = None,
+    property: Annotated[str | None, Query(description="Propriedade da arma (ex.: Finesse, Light, Reach, Two-Handed, Thrown)")] = None,
     q: Annotated[str | None, Query()] = None,
 ) -> PaginatedResponse[WeaponSchema]:
     stmt = select(WeaponModel)
@@ -786,7 +878,11 @@ def list_weapons(
         stmt = stmt.where(func.lower(WeaponModel.damage_type) == damage_type.lower().strip())
     if q:
         stmt = stmt.where(ilike(WeaponModel.name, q))
-    return paginate_query(session, stmt.order_by(WeaponModel.name.asc()), page, size, WeaponSchema)
+    post_filters: list[Callable[[Any], bool]] = []
+    if property:
+        prop_low = property.lower().strip()
+        post_filters.append(lambda w: any(prop_low in p.lower() for p in w.properties))
+    return paginate_query(session, stmt.order_by(WeaponModel.name.asc()), page, size, WeaponSchema, post_filters)
 
 
 @app.get(
@@ -886,9 +982,12 @@ def list_gear(
     session: Annotated[Session, Depends(get_db)],
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 20,
+    category: Annotated[str | None, Query(description="Categoria do equipamento (ex.: Gear, Mount, Vehicle, Pack)")] = None,
     q: Annotated[str | None, Query()] = None,
 ) -> PaginatedResponse[AdventuringGearSchema]:
     stmt = select(AdventuringGearModel)
+    if category:
+        stmt = stmt.where(ilike(AdventuringGearModel.category, category))
     if q:
         stmt = stmt.where(ilike(AdventuringGearModel.name, q))
     return paginate_query(session, stmt.order_by(AdventuringGearModel.name.asc()), page, size, AdventuringGearSchema)
@@ -963,6 +1062,9 @@ def list_monsters(
     min_cr: Annotated[float | None, Query(ge=0)] = None,
     max_cr: Annotated[float | None, Query(ge=0)] = None,
     creature_type: Annotated[str | None, Query()] = None,
+    monster_size: Annotated[str | None, Query(alias="size_option", description="Tamanho da criatura (ex.: Small, Medium, Large, Huge)")] = None,
+    has_legendary_actions: Annotated[bool | None, Query()] = None,
+    sort: Annotated[Literal["cr_asc", "cr_desc", "name_asc", "xp_desc"], Query()] = "cr_asc",
     q: Annotated[str | None, Query()] = None,
 ) -> PaginatedResponse[MonsterSchema]:
     stmt = select(MonsterModel)
@@ -974,13 +1076,20 @@ def list_monsters(
         stmt = stmt.where(ilike(MonsterModel.creature_type, creature_type))
     if q:
         stmt = stmt.where(ilike(MonsterModel.name, q))
-    return paginate_query(
-        session,
-        stmt.order_by(MonsterModel.cr_numeric.asc(), MonsterModel.name.asc()),
-        page,
-        size,
-        MonsterSchema,
-    )
+
+    order_map = {
+        "cr_asc": (MonsterModel.cr_numeric.asc(), MonsterModel.name.asc()),
+        "cr_desc": (MonsterModel.cr_numeric.desc(), MonsterModel.name.asc()),
+        "name_asc": (MonsterModel.name.asc(),),
+        "xp_desc": (MonsterModel.xp.desc(), MonsterModel.name.asc()),
+    }
+    post_filters: list[Callable[[Any], bool]] = []
+    if monster_size:
+        sz_low = monster_size.lower().strip()
+        post_filters.append(lambda m: any(sz_low == s.lower() for s in m.size))
+    if has_legendary_actions is not None:
+        post_filters.append(lambda m: (len(m.legendary_actions) > 0) == has_legendary_actions)
+    return paginate_query(session, stmt.order_by(*order_map[sort]), page, size, MonsterSchema, post_filters)
 
 
 @app.get(
@@ -1061,10 +1170,12 @@ def omni_search(
     q: Annotated[str, Query(min_length=2, description="Termo de busca global no catálogo 2024")],
     session: Annotated[Session, Depends(get_db)],
     limit_per_type: Annotated[int, Query(ge=1, le=20)] = 5,
+    types: Annotated[str | None, Query(description="Lista separada por vírgula de entidades (ex.: spells,magic_items,feats)")] = None,
 ) -> OmniSearchResponseSchema:
     term = q.strip()
     if len(term) < 2:
         raise HTTPException(status_code=422, detail="Search term must have at least 2 non-blank characters.")
+    allowed_types = {t.strip().lower() for t in types.split(",") if t.strip()} if types else None
 
     searchable_models: list[tuple[str, Any, str]] = [
         ("spells", SpellModel, "/api/v1/spells"),
@@ -1086,9 +1197,19 @@ def omni_search(
     results_by_type: dict[str, list[OmniSearchResultItemSchema]] = {}
     total_matches = 0
 
+    term_low = term.lower()
     for type_key, model_cls, base_path in searchable_models:
-        stmt = select(model_cls).where(ilike(model_cls.name, term)).order_by(model_cls.name.asc()).limit(limit_per_type)
-        rows = session.execute(stmt).scalars().all()
+        if allowed_types and type_key not in allowed_types:
+            continue
+        stmt = select(model_cls).where(ilike(model_cls.name, term)).order_by(model_cls.name.asc()).limit(limit_per_type * 3)
+        raw_rows = list(session.execute(stmt).scalars().all())
+        raw_rows.sort(
+            key=lambda r: (
+                0 if r.name.lower() == term_low else (1 if r.name.lower().startswith(term_low) else 2),
+                r.name.lower(),
+            )
+        )
+        rows = raw_rows[:limit_per_type]
         if rows:
             items = [
                 OmniSearchResultItemSchema(
