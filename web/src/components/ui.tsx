@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export function Collapsible({ title, meta, children, open }: { title: ReactNode; meta?: ReactNode; children: ReactNode; open?: boolean }) {
   return (
@@ -129,13 +129,35 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
   )
 }
 
-/** Bloco curto de orientação no topo de cada etapa explicando o impacto na ficha. */
-export function StepGuide({ title, children }: { title?: string; children: ReactNode }) {
+const GUIDES_KEY = 'grimorio-guides'
+
+/** Orientação de cada etapa. Quem fecha uma vez encontra todas fechadas; no celular já começa fechada. */
+export function StepGuide({ title, children }: { title: string; children: ReactNode }) {
+  const [open] = useState(() => {
+    try {
+      const saved = localStorage.getItem(GUIDES_KEY)
+      if (saved) return saved === 'open'
+    } catch {
+      /* armazenamento indisponível */
+    }
+    return window.matchMedia('(min-width: 861px)').matches
+  })
   return (
-    <div className="step-guide" role="note">
-      {title && <strong className="step-guide-title">{title}</strong>}
+    <details
+      className="step-guide"
+      open={open}
+      onClick={(e) => {
+        if (!(e.target as Element).closest('summary')) return
+        try {
+          localStorage.setItem(GUIDES_KEY, e.currentTarget.open ? 'closed' : 'open') // o clique chega antes da troca
+        } catch {
+          /* vale só para esta etapa */
+        }
+      }}
+    >
+      <summary className="step-guide-title">{title}</summary>
       <div className="step-guide-body">{children}</div>
-    </div>
+    </details>
   )
 }
 

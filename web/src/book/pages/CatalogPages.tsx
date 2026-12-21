@@ -3,6 +3,7 @@ import type { Catalog, WeaponData } from '../../api/types'
 import { Markdown } from '../../components/Markdown'
 import { Chip, Notice } from '../../components/ui'
 import { ActiveFilters } from '../../components/ActiveFilters'
+import { FilterGrid } from '../../components/FilterGrid'
 import { Skeleton } from '../../components/feedback'
 import { ABILITY_LABEL } from '../../domain/srd'
 import { ClassDetail, SubclassDetail } from '../detail/character'
@@ -120,7 +121,7 @@ export function FeatsPage({ catalog, slug }: Props) {
       selected={slug}
       filters={
         <>
-          <div className="filter-grid">
+          <FilterGrid>
             <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">Todas as categorias</option>
               {['Origin', 'General', 'Fighting Style', 'Epic Boon'].map((c) => (
@@ -137,7 +138,7 @@ export function FeatsPage({ catalog, slug }: Props) {
                 </option>
               ))}
             </select>
-          </div>
+          </FilterGrid>
           <ActiveFilters
             filters={[
               { value: category, clear: setCategory },
@@ -197,7 +198,7 @@ export function SpellsPage({ catalog, slug }: Props) {
   )
   const filters = (
     <>
-      <div className="filter-grid">
+      <FilterGrid>
         <select aria-label="Nível" value={level} onChange={(e) => setLevel(e.target.value)}>
           <option value="">Todos os níveis</option>
           <option value="0">Truques</option>
@@ -244,7 +245,7 @@ export function SpellsPage({ catalog, slug }: Props) {
             Tabela
           </button>
         </div>
-      </div>
+      </FilterGrid>
       <ActiveFilters
         filters={[
           { value: level, label: level === '0' ? 'Truques' : `Nível ${level}`, clear: setLevel },
@@ -370,7 +371,7 @@ export function WeaponsPage({ catalog, slug }: Props) {
   return (
     <div className="entry-page">
       <h2>Armas</h2>
-      <div className="filter-grid">
+      <FilterGrid>
         <select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">Todas as categorias</option>
           {[...new Set(catalog.weapons.map((w) => w.category))].map((c) => (
@@ -397,7 +398,7 @@ export function WeaponsPage({ catalog, slug }: Props) {
             <option key={p}>{p}</option>
           ))}
         </select>
-      </div>
+      </FilterGrid>
       <ActiveFilters
         filters={[
           { value: category, clear: setCategory },
@@ -593,7 +594,7 @@ export function MagicItemsPage({ catalog, slug }: Props) {
   const categories = [...new Set(data.map((i) => i.item_category))].sort()
   const filters = (
     <>
-      <div className="filter-grid">
+      <FilterGrid>
         <select aria-label="Raridade" value={rarity} onChange={(e) => setRarity(e.target.value)}>
           <option value="">Todas as raridades</option>
           {['Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact'].map((r) => (
@@ -619,7 +620,7 @@ export function MagicItemsPage({ catalog, slug }: Props) {
             Tabela
           </button>
         </div>
-      </div>
+      </FilterGrid>
       <ActiveFilters
         filters={[
           { value: rarity, clear: setRarity },
@@ -728,7 +729,7 @@ export function MonstersPage({ slug }: Omit<Props, 'catalog'>) {
       selected={slug}
       filters={
         <>
-          <div className="filter-grid">
+          <FilterGrid>
             <select aria-label="Tipo de criatura" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">Todos os tipos</option>
               {types.map((t) => (
@@ -753,7 +754,7 @@ export function MonstersPage({ slug }: Omit<Props, 'catalog'>) {
               <option value="cr_desc">Ordenar: ND ↓</option>
               <option value="xp_desc">Ordenar: XP ↓</option>
             </select>
-          </div>
+          </FilterGrid>
           <ActiveFilters
             filters={[
               { value: type, clear: setType },

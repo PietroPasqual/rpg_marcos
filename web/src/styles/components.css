@@ -1147,9 +1147,8 @@ input.level-number {
   .builder-body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .summary {
-    position: static;
-    order: -1;
+  .builder-body > .summary {
+    display: none;
   }
   .sheet-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1273,4 +1272,158 @@ input.level-number {
 }
 .steps-nav .current .badge-ok {
   color: inherit;
+}
+
+/* ---------- Assistente sem rolagem perdida ---------- */
+.name-input[type='text'] {
+  flex: 1 1 14rem;
+  width: auto;
+  min-width: 0;
+  padding: 0.1rem 0.4rem;
+  border-color: transparent;
+  background: transparent;
+  font: 700 1.75rem/1.3 var(--serif);
+}
+.name-input[type='text']:hover,
+.name-input[type='text']:focus {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.app:has(.builder-foot) {
+  --foot-h: 4rem;
+}
+.builder-foot {
+  position: sticky;
+  z-index: 20;
+  bottom: var(--bottom-h);
+  min-height: var(--foot-h);
+  padding: 0.5rem 0;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+}
+.foot-status {
+  display: none;
+}
+summary.step-guide-title {
+  margin: 0;
+  cursor: pointer;
+}
+.step-guide-body {
+  margin-top: 0.4rem;
+}
+.step-guide:not([open]) {
+  padding-block: 0.55rem;
+}
+
+@media (max-width: 860px) {
+  .wide-only {
+    display: none;
+  }
+  .builder-head {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .builder-head:has(.save-error),
+  .builder-head:has(.head-actions > .btn:nth-of-type(4)) {
+    flex-wrap: wrap;
+  }
+  .builder-head .back {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    font-size: 1.3rem;
+  }
+  .back > span,
+  .builder-foot .btn-ghost > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .name-input[type='text'] {
+    flex-basis: 0;
+    font-size: 1.3rem;
+  }
+  .builder-head .head-actions {
+    width: auto;
+    flex: none;
+  }
+  .step > .lead {
+    font-size: 0.92rem;
+  }
+  .foot-status {
+    display: grid;
+    justify-items: center;
+    min-height: 44px;
+    padding: 0.15rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.88rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .foot-status small {
+    margin: 0;
+  }
+}
+@media (max-width: 520px) {
+  .step .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .step .option-card {
+    padding: 0.6rem 0.65rem;
+  }
+  .option-title {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+  .checklist-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .checklist-cols .check {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    height: 100%;
+  }
+  .checklist-cols .check-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .checklist-cols .check-hint {
+    flex-basis: 100%;
+    margin: 0 0 0 1.6rem;
+    text-align: left;
+  }
+  .score-table th,
+  .score-table td {
+    padding: 0.4rem 0.3rem;
+  }
+  .score-table .ability-cell .muted {
+    display: none;
+  }
+  .score-table select,
+  .score-table input {
+    width: 4.5rem;
+  }
+  .stepper {
+    gap: 0.1rem;
+  }
+}
+.score-table .ability-cell {
+  display: table-cell;
+}
+.ability-cell > * {
+  display: block;
+}
+.step .option-card .chip {
+  white-space: normal;
 }

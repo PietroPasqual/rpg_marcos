@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { accountsEnabled } from '../api/accounts'
 import { useSession } from '../state/session'
 import { describeClasses } from '../domain/multiclass'
 import type { Catalog } from '../api/types'
 import { type Character } from '../domain/character'
-import { createCharacter, deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters } from '../state/store'
+import { createCharacter, deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters, restoreCharacter } from '../state/store'
+import { requiredIssues, validate } from '../domain/validation'
 import { toast } from '../state/toast'
 import { ConfirmButton } from './feedback'
 import { Icon } from './Icon'
@@ -40,6 +41,8 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
     }
     if (fileInput.current) fileInput.current.value = ''
   }
+
+  const pending = useMemo(() => new Map(characters.map((c) => [c.id, requiredIssues(validate(c, catalog))])), [characters, catalog])
 
   const summary = (c: Character) => {
     const species = catalog.species.find((s) => s.slug === c.speciesSlug)
@@ -99,16 +102,19 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
         </div>
       ) : (
         <ul className="character-list">
-          {characters.map((c) => (
+          {characters.map((c) => {
+            const todo = pending.get(c.id) ?? []
+            return (
             <li key={c.id} className="character-card">
-              <a href={`#/c/${c.id}/sheet`} className="character-main">
+              <a href={`#/c/${c.id}/${todo[0]?.step ?? 'sheet'}`} className="character-main">
                 <strong>{c.name || 'Personagem sem nome'}</strong>
                 <span>{summary(c)}</span>
+                <span className={todo.length ? 'pending' : 'ok-text'}>{todo.length ? `Continuar: ${todo.length === 1 ? 'falta 1 escolha' : `faltam ${todo.length} escolhas`}` : 'Ficha completa'}</span>
                 <small className="muted">Atualizado em {new Date(c.updatedAt).toLocaleDateString('pt-BR')}</small>
               </a>
               <div className="card-actions">
-                <a className="btn btn-sm btn-ghost" href={`#/c/${c.id}/class`}>
-                  Editar
+                <a className="btn btn-sm btn-ghost" href={`#/c/${c.id}/${todo.length ? 'sheet' : 'class'}`}>
+                  {todo.length ? 'Ver ficha' : 'Editar'}
                 </a>
                 <button
                   type="button"
@@ -133,12 +139,13 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
                   onConfirm={() => {
                     deleteCharacter(c.id)
                     refresh()
-                    toast(`${c.name || 'Personagem'} foi excluído`)
+                    toast(`${c.name || 'Personagem'} foi excluído`, { undo: () => restoreCharacter(c) })
                   }}
                 />
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { bookHref } from './sections'
 
 interface Props<T extends { slug: string; name: string }> {
@@ -20,18 +20,22 @@ interface Props<T extends { slug: string; name: string }> {
 export function MasterDetail<T extends { slug: string; name: string }>({ section, title, items, all, selected, filters, searchText, row, detail, pageSize = 60, intro }: Props<T>) {
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(pageSize)
+  const deferredQuery = useDeferredValue(query) // digitar nunca espera a lista redesenhar
   const text = searchText ?? ((item: T) => item.name)
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = deferredQuery.trim().toLowerCase()
     return q ? items.filter((item) => text(item).toLowerCase().includes(q)) : items
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, query])
+  }, [items, deferredQuery])
 
   useEffect(() => setShown(pageSize), [visible, pageSize])
 
   const current = selected ? all.find((item) => item.slug === selected) : undefined
   const notFound = selected && !current
+  const position = current ? visible.indexOf(current) : -1
+  const previous = visible[position - 1]
+  const next = position >= 0 ? visible[position + 1] : undefined
 
   return (
     <div className={`md-layout ${selected ? 'has-detail' : ''}`}>
@@ -66,6 +70,12 @@ export function MasterDetail<T extends { slug: string; name: string }>({ section
               ← {title}
             </a>
             {detail(current)}
+            {(previous || next) && (
+              <nav className="pager" aria-label={`Percorrer ${title.toLowerCase()}`}>
+                {previous ? <a href={bookHref(section, previous.slug)}>← {previous.name}</a> : <span />}
+                {next ? <a href={bookHref(section, next.slug)}>{next.name} →</a> : <span />}
+              </nav>
+            )}
           </>
         ) : notFound ? (
           <div className="notice notice-warn">

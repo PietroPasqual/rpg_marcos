@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { loadCatalog } from './api/client'
 import type { Catalog } from './api/types'
@@ -14,10 +15,12 @@ import { useTheme } from './state/theme'
 import { startAutoSync, useSession, useSyncState } from './state/sync'
 
 // O livro e o assistente (com o interpretador de Markdown) só baixam quando alguém os abre.
+const loadBook = () => import('./book/BookApp')
+const loadBuilder = () => import('./components/Builder')
 const Account = lazy(() => import('./components/Account').then((m) => ({ default: m.Account })))
-const BookApp = lazy(() => import('./book/BookApp').then((m) => ({ default: m.BookApp })))
+const BookApp = lazy(() => loadBook().then((m) => ({ default: m.BookApp })))
 const BookDrawer = lazy(() => import('./book/BookDrawer'))
-const Builder = lazy(() => import('./components/Builder').then((m) => ({ default: m.Builder })))
+const Builder = lazy(() => loadBuilder().then((m) => ({ default: m.Builder })))
 
 const THEME_LABEL = { auto: 'automático', dark: 'escuro', light: 'claro' }
 const THEME_ICON = { auto: 'auto', dark: 'moon', light: 'sun' } as const
@@ -40,7 +43,11 @@ function parseHash(): Route {
 function useRoute(): [Route, (path: string) => void] {
   const [route, setRoute] = useState<Route>(parseHash)
   useEffect(() => {
-    const onChange = () => setRoute(parseHash())
+    const onChange = () => {
+      const update = () => flushSync(() => setRoute(parseHash()))
+      if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) update()
+      else document.startViewTransition(update).ready.catch(() => {}) // interrompida por outra navegação: tudo bem
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
@@ -63,6 +70,13 @@ export default function App() {
   const [reference, setReference] = useState<string | null>(null)
 
   useEffect(() => startAutoSync(), [])
+
+  // Com a primeira tela pronta, adianta o download das próximas para que abram na hora.
+  useEffect(() => {
+    if (!catalog) return
+    const timer = setTimeout(() => void Promise.all([loadBuilder(), loadBook()]).catch(() => {}), 800)
+    return () => clearTimeout(timer)
+  }, [catalog])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

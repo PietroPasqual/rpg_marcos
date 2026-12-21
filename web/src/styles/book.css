@@ -474,3 +474,28 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- Filtros recolhidos no celular ---------- */
+.filters-toggle {
+  display: none;
+}
+@media (max-width: 800px) {
+  .filters-toggle {
+    display: inline-flex;
+    width: 100%;
+  }
+  .filters:not(.is-open) .filter-grid {
+    display: none;
+  }
+  .filters.is-open .filter-grid {
+    margin-top: 0.4rem;
+  }
+  .md-back {
+    padding: 0.5rem 0;
+  }
+}
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

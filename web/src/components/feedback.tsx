@@ -33,6 +33,18 @@ export function Toasts() {
         <div key={t.id} className={`toast toast-${t.tone}`} style={{ '--i': i } as React.CSSProperties}>
           <Icon name={t.tone === 'ok' ? 'check' : 'alert'} />
           <span>{t.text}</span>
+          {t.undo && (
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={() => {
+                t.undo?.()
+                dismissToast(t.id)
+              }}
+            >
+              Desfazer
+            </button>
+          )}
           <button type="button" className="icon-btn" aria-label="Fechar aviso" onClick={() => dismissToast(t.id)}>
             <Icon name="close" size={16} />
           </button>

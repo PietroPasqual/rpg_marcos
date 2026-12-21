@@ -108,12 +108,21 @@ export function BookApp({ catalog, segments }: { catalog: Catalog; segments: str
   const nav = useRef<HTMLElement>(null)
   useEdgeScroll(nav, current)
 
-  // Um verbete ou seção nova começa do topo; ao voltar para a lista, o navegador devolve a posição anterior.
+  // Um verbete ou seção nova começa do topo; voltar para a lista devolve a posição em que ela estava.
   // O leitor de regras rola sozinho até a seção pedida.
-  const previous = useRef(id)
+  const list = useRef({ id, y: 0 })
   useEffect(() => {
-    if ((slug && id !== 'regras') || previous.current !== id) window.scrollTo({ top: 0 })
-    previous.current = id
+    if (slug) {
+      if (id !== 'regras') window.scrollTo({ top: 0 })
+      return
+    }
+    window.scrollTo({ top: list.current.id === id ? list.current.y : 0 })
+    const remember = () => {
+      list.current = { id, y: window.scrollY }
+    }
+    remember()
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
   }, [id, slug])
   return (
     <div className="book">

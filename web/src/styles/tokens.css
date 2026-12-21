@@ -55,6 +55,7 @@
   /* alturas das barras fixas: tudo que gruda ou rola até uma âncora desconta daqui */
   --bar-h: 3.75rem;
   --bottom-h: 0px;
+  --foot-h: 0px;
 }
 
 :root[data-theme='dark'] {

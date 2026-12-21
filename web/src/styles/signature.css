@@ -227,6 +227,25 @@ body {
   }
 }
 
+/* troca de tela: só o miolo se dissolve; as barras fixas ficam paradas */
+.app-bar {
+  view-transition-name: app-bar;
+}
+.bottom-nav {
+  view-transition-name: bottom-nav;
+}
+.builder-foot {
+  view-transition-name: builder-foot;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 170ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

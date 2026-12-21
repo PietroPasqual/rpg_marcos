@@ -20,7 +20,7 @@ import type { StepProps } from './steps/types'
 import { RollingNumber, useEdgeScroll } from './feedback'
 import { Icon } from './Icon'
 import { Notice, TermHint } from './ui'
-import { toast } from '../state/toast'
+import { dismissToast, toast } from '../state/toast'
 
 export type BuilderStep = StepId | 'sheet'
 
@@ -40,6 +40,23 @@ function StepView({ step, ...props }: StepProps & { step: StepId }) {
   return <View {...props} />
 }
 
+/** Resumo em painel inferior, para o celular (no computador ele fica fixo ao lado). */
+function Sheetlet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => dialog.current?.showModal(), [])
+  return (
+    <dialog ref={dialog} className="drawer" aria-label="Resumo do personagem" onClose={onClose} onClick={(e) => e.target === dialog.current && onClose()}>
+      <header className="drawer-head">
+        <h2>Resumo</h2>
+        <button type="button" className="icon-btn" aria-label="Fechar resumo" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <div className="drawer-body">{children}</div>
+    </dialog>
+  )
+}
+
 const ORDER: BuilderStep[] = [...STEPS.map((s) => s.id), 'sheet']
 
 export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog; id: string; step: BuilderStep; go: (path: string) => void; onSearch: () => void }) {
@@ -48,8 +65,14 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
   const steps = useRef<HTMLOListElement>(null)
   useEdgeScroll(steps, step)
 
+  const [showSummary, setShowSummary] = useState(false)
+  const undoable = useRef(0)
+
   const change = useCallback(
-    (mutate: (c: Character) => Character) => setCharacter((prev) => (prev ? { ...prune(mutate(prev), catalog), updatedAt: new Date().toISOString() } : prev)),
+    (mutate: (c: Character) => Character) => {
+      dismissToast(undoable.current) // depois de uma edição, desfazer o preenchimento apagaria essa edição
+      setCharacter((prev) => (prev ? { ...prune(mutate(prev), catalog), updatedAt: new Date().toISOString() } : prev))
+    },
     [catalog],
   )
 
@@ -84,36 +107,101 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
     )
   }
 
-  const goStep = (next: BuilderStep) => go(`/c/${id}/${next}`)
+  const goStep = (next: BuilderStep) => {
+    setShowSummary(false)
+    go(`/c/${id}/${next}`)
+  }
+  const fillMissing = () => {
+    const before = character
+    change((c) => autofill(c, catalog))
+    undoable.current = toast('Escolhas que faltavam foram preenchidas', { undo: () => change(() => before) })
+  }
   const index = ORDER.indexOf(step)
   const required = requiredIssues(issues)
   const pendingByStep = (s: StepId) => required.filter((i) => i.step === s).length
   const stepProps: StepProps = { character, derived, catalog, change }
 
+  const summary = (
+    <>
+      <h2>{character.name || 'Resumo'}</h2>
+      <p className="muted">
+        {describeClasses(character, catalog.classes)}
+        {derived.plan.species ? ` · ${derived.plan.species.name}` : ''}
+      </p>
+      <div className="summary-stats">
+        <div>
+          <TermHint label="CA" tip="Classe de Armadura: quanto maior, mais difícil acertar você." />
+          <strong><RollingNumber value={derived.ac.value} /></strong>
+        </div>
+        <div>
+          <TermHint label="PV" tip="Pontos de Vida máximos do personagem." />
+          <strong><RollingNumber value={derived.hp} /></strong>
+        </div>
+        <div>
+          <TermHint label="Vel." tip="Deslocamento base por turno (em pés)." />
+          <strong><RollingNumber value={derived.speed} /></strong>
+        </div>
+        <div>
+          <TermHint label="Prof." tip="Bônus de Proficiência somado no que você treina." />
+          <strong><RollingNumber value={formatBonus(derived.proficiencyBonus)} /></strong>
+        </div>
+      </div>
+      <div className="summary-abilities">
+        {ABILITIES.map((a) => (
+          <div key={a} title={ABILITY_LABEL[a]}>
+            <span>{a}</span>
+            <strong>{derived.scores[a].total}</strong>
+            <small>{formatBonus(derived.scores[a].mod)}</small>
+          </div>
+        ))}
+      </div>
+      <h3>Pendências</h3>
+      {required.length === 0 ? (
+        <div className="summary-ok">
+          <p className="ok-text">Tudo pronto! Sua ficha está completa.</p>
+          <button type="button" className="btn btn-sm summary-cta" onClick={() => goStep('sheet')}>
+            Abrir ficha completa →
+          </button>
+        </div>
+      ) : (
+        <ul className="issue-list">
+          {required.slice(0, 8).map((issue, i) => (
+            <li key={i}>
+              <button type="button" className="link" onClick={() => goStep(issue.step)}>
+                {STEPS.find((s) => s.id === issue.step)?.label}
+              </button>
+              <span>{issue.message}</span>
+            </li>
+          ))}
+          {required.length > 8 && <li className="muted">e mais {required.length - 8}…</li>}
+        </ul>
+      )}
+    </>
+  )
+  const nextStep = ORDER[index + 1]
+
   return (
     <div className="builder">
       <header className="builder-head no-print">
         <a className="back" href="#/">
-          ← Meus personagens
+          ← <span>Meus personagens</span>
         </a>
-        <h1>{character.name || 'Novo personagem'}</h1>
+        <h1 className="sr-only">{character.name || 'Novo personagem'}</h1>
+        <input type="text" className="name-input" aria-label="Nome do personagem" placeholder="Dê um nome…" maxLength={80} value={character.name} onChange={(e) => change((c) => ({ ...c, name: e.target.value }))} />
         <div className="head-actions">
           {saveFailed && <span className="save-error">Não foi possível salvar no navegador</span>}
-          {character.classSlug && (
-            <button type="button" className="btn btn-ghost" title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu." onClick={() => {
-              change((c) => autofill(c, catalog))
-              toast('Escolhas que faltavam foram preenchidas')
-            }}>
-              Preencher o que falta
+          {character.classSlug && required.length > 0 && (
+            <button type="button" className="btn btn-ghost" title="Completa só o que ainda falta, com escolhas padrão; não altera o que você já escolheu." onClick={fillMissing}>
+              Preencher<span className="wide-only"> o que falta</span>
             </button>
           )}
-          <button type="button" className="btn btn-ghost" onClick={onSearch}>
+          <button type="button" className="btn btn-ghost wide-only" onClick={onSearch}>
             <Icon name="search" size={18} />
             Consultar regras
           </button>
           <button
             type="button"
-            className="btn btn-ghost"
+            className={`btn btn-ghost ${step === 'sheet' ? '' : 'wide-only'}`}
             onClick={() => {
               downloadCharacter(character)
               toast('Ficha exportada em JSON')
@@ -172,74 +260,38 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
 
         {step !== 'sheet' && (
           <aside className="summary no-print" aria-label="Resumo do personagem">
-            <h2>{character.name || 'Resumo'}</h2>
-            <p className="muted">
-              {describeClasses(character, catalog.classes)}
-              {derived.plan.species ? ` · ${derived.plan.species.name}` : ''}
-            </p>
-            <div className="summary-stats">
-              <div>
-                <TermHint label="CA" tip="Classe de Armadura: quanto maior, mais difícil acertar você." />
-                <strong><RollingNumber value={derived.ac.value} /></strong>
-              </div>
-              <div>
-                <TermHint label="PV" tip="Pontos de Vida máximos do personagem." />
-                <strong><RollingNumber value={derived.hp} /></strong>
-              </div>
-              <div>
-                <TermHint label="Vel." tip="Deslocamento base por turno (em pés)." />
-                <strong><RollingNumber value={derived.speed} /></strong>
-              </div>
-              <div>
-                <TermHint label="Prof." tip="Bônus de Proficiência somado no que você treina." />
-                <strong><RollingNumber value={formatBonus(derived.proficiencyBonus)} /></strong>
-              </div>
-            </div>
-            <div className="summary-abilities">
-              {ABILITIES.map((a) => (
-                <div key={a} title={ABILITY_LABEL[a]}>
-                  <span>{a}</span>
-                  <strong>{derived.scores[a].total}</strong>
-                  <small>{formatBonus(derived.scores[a].mod)}</small>
-                </div>
-              ))}
-            </div>
-            <h3>Pendências</h3>
-            {required.length === 0 ? (
-              <div className="summary-ok">
-                <p className="ok-text">Tudo pronto! Sua ficha está completa.</p>
-                <button type="button" className="btn btn-sm summary-cta" onClick={() => goStep('sheet')}>
-                  Abrir ficha completa →
-                </button>
-              </div>
-            ) : (
-              <ul className="issue-list">
-                {required.slice(0, 8).map((issue, i) => (
-                  <li key={i}>
-                    <button type="button" className="link" onClick={() => goStep(issue.step)}>
-                      {STEPS.find((s) => s.id === issue.step)?.label}
-                    </button>
-                    <span>{issue.message}</span>
-                  </li>
-                ))}
-                {required.length > 8 && <li className="muted">e mais {required.length - 8}…</li>}
-              </ul>
-            )}
+            {summary}
           </aside>
         )}
       </div>
 
       <footer className="builder-foot no-print">
         <button type="button" className="btn btn-ghost" disabled={index <= 0} onClick={() => goStep(ORDER[index - 1]!)}>
-          ← Anterior
+          ← <span>Anterior</span>
         </button>
-        <span className="muted">
-          {index + 1} de {ORDER.length}
+        <span className="muted wide-only">
+          Etapa {index + 1} de {ORDER.length}
         </span>
-        <button type="button" className="btn" disabled={index >= ORDER.length - 1} onClick={() => goStep(ORDER[index + 1]!)}>
-          {ORDER[index + 1] === 'sheet' ? 'Ver ficha →' : 'Próximo →'}
+        <button type="button" className="foot-status" aria-haspopup="dialog" onClick={() => setShowSummary(true)}>
+          <strong>
+            CA {derived.ac.value} · PV {derived.hp}
+          </strong>
+          <small className={required.length ? 'pending' : 'ok-text'}>{required.length ? `faltam ${required.length}` : 'completa'}</small>
         </button>
+        {nextStep ? (
+          <button type="button" className="btn" onClick={() => goStep(nextStep)}>
+            {nextStep === 'sheet' ? 'Ver ficha' : STEPS[index + 1]!.label} →
+          </button>
+        ) : (
+          <a className="btn" href="#/">
+            Concluir
+          </a>
+        )}
       </footer>
+
+      {showSummary && (
+        <Sheetlet onClose={() => setShowSummary(false)}>{summary}</Sheetlet>
+      )}
     </div>
   )
 }

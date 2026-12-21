@@ -87,6 +87,12 @@ export function createCharacter(): Character {
   return character
 }
 
+/** Desfaz uma exclusão. A data nova vence o marcador de exclusão, inclusive se ele já chegou ao servidor. */
+export function restoreCharacter(character: Character): void {
+  saveCharacter({ ...character, updatedAt: new Date().toISOString() })
+  window.dispatchEvent(new Event('characters-changed'))
+}
+
 export function duplicateCharacter(id: string): Character | null {
   const original = read().find((c) => c.id === id)
   if (!original) return null
