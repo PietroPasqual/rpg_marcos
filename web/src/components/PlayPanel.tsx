@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Character } from '../domain/character'
 import { formatBonus, type Derived, type SpellEntry } from '../domain/derive'
 import { cast, castOptions, concentrationDc, currentHp, deathSave, freeCasts, heal, isDead, isStable, left, longRest, shortRest, spendHitDie, takeDamage, type CastOption, type Play } from '../domain/play'
+import type { Tracker } from '../domain/trackers'
 import { TermHint } from './ui'
 
 export type OnPlay = (next: Play, message?: string) => void
@@ -16,11 +17,14 @@ const roll = (sides: number) => Math.floor(Math.random() * sides) + 1
 const spellName = (derived: Derived, slug: string) => derived.spells.find((s) => s.spell.slug === slug)?.spell.name ?? slug
 
 /** Marcadores tocáveis: cheio = disponível. Tocar em um cheio gasta; em um vazio, devolve. */
-function Pips({ label, total, used, onChange }: { label: string; total: number; used: number; onChange: (used: number) => void }) {
+function Pips({ label, hint, total, used, onChange }: { label: string; hint?: string | null; total: number; used: number; onChange: (used: number) => void }) {
   const available = left(total, used)
   return (
     <div className="pip-row" role="group" aria-label={`${label}: ${available} de ${total} disponíveis`}>
-      <span className="pip-label">{label}</span>
+      <span className="pip-label">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
       <span className="pips">
         {Array.from({ length: total }, (_, i) => {
           const full = i < available
@@ -33,6 +37,37 @@ function Pips({ label, total, used, onChange }: { label: string; total: number; 
       </span>
       <span className="pip-count" aria-hidden="true">
         {available}/{total}
+      </span>
+    </div>
+  )
+}
+
+/** Reserva de pontos: gasta ou devolve a quantidade digitada (vazio vale 1). */
+function Pool({ tracker: { label, hint, total }, used, onChange }: { tracker: Tracker; used: number; onChange: (used: number) => void }) {
+  const [amount, setAmount] = useState('')
+  const spent = Math.min(total, used)
+  const value = Math.max(1, Math.floor(Number(amount)) || 1)
+  const apply = (next: number) => {
+    onChange(Math.min(total, Math.max(0, next)))
+    setAmount('')
+  }
+  return (
+    <div className="pool-row" role="group" aria-label={label}>
+      <span className="pip-label">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <span className="pool-now" aria-live="polite">
+        <strong>{total - spent}</strong>/{total}
+      </span>
+      <span className="pool-form">
+        <input type="number" inputMode="numeric" min={1} max={total} placeholder="1" aria-label={`Quantidade de ${label}`} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <button type="button" className="btn btn-ghost" disabled={value > total - spent} onClick={() => apply(spent + value)}>
+          Gastar
+        </button>
+        <button type="button" className="btn btn-ghost" disabled={spent === 0} onClick={() => apply(spent - value)}>
+          Devolver
+        </button>
       </span>
     </div>
   )
@@ -106,7 +141,10 @@ function ShortRest({ play, derived, max, onPlay, onClose }: { play: Play; derive
           type="button"
           className="btn"
           onClick={() => {
-            onPlay(shortRest(play), derived.spellcasting?.pact ? 'Descanso curto: Magia de Pacto recuperada' : 'Descanso curto concluído')
+            const next = shortRest(play, derived.trackers)
+            const back = derived.trackers.filter((t) => (next.uses[t.id] ?? 0) < (play.uses[t.id] ?? 0)).map((t) => t.label)
+            if (play.pact > 0) back.unshift('Magia de Pacto')
+            onPlay(next, back.length > 0 ? `Descanso curto. Recuperou: ${back.join(', ')}` : 'Descanso curto concluído')
             onClose()
           }}
         >
@@ -195,6 +233,17 @@ export function PlayPanel({ character, derived, onPlay }: Props) {
         </div>
       )}
 
+      {derived.trackers.length > 0 && (
+        <div className="play-slots">
+          <h3>Recursos</h3>
+          {derived.trackers.map((t) => {
+            const used = play.uses[t.id] ?? 0
+            const onChange = (next: number) => onPlay({ ...play, uses: { ...play.uses, [t.id]: next } })
+            return t.pool ? <Pool key={t.id} tracker={t} used={used} onChange={onChange} /> : <Pips key={t.id} label={t.label} hint={t.hint} total={t.total} used={used} onChange={onChange} />
+          })}
+        </div>
+      )}
+
       {resting && hp > 0 ? (
         <ShortRest play={play} derived={derived} max={max} onPlay={onPlay} onClose={() => setResting(false)} />
       ) : (
@@ -202,7 +251,7 @@ export function PlayPanel({ character, derived, onPlay }: Props) {
           <button type="button" className="btn btn-ghost" disabled={hp === 0} onClick={() => setResting(true)}>
             Descanso curto
           </button>
-          <button type="button" className="btn btn-ghost" disabled={hp === 0} onClick={() => onPlay(longRest(), 'Descanso longo: PV, dados de vida e magias recuperados')}>
+          <button type="button" className="btn btn-ghost" disabled={hp === 0} onClick={() => onPlay(longRest(), 'Descanso longo: tudo recuperado')}>
             Descanso longo
           </button>
           {hp === 0 && <small className="muted">É preciso ter ao menos 1 PV para descansar.</small>}

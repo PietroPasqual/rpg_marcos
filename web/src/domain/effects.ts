@@ -68,7 +68,9 @@ export function extraResources(ctx: EffectContext): ResourceEntry[] {
   const paladin = classLevel(plan, 'paladin')
   if (paladin > 0) resources.push({ label: 'Lay on Hands (reserva)', value: `${5 * paladin} PV` })
 
-  if (classLevel(plan, 'bard') > 0) resources.push({ label: 'Bardic Inspiration (usos)', value: `${Math.max(1, mods.CHA)} por descanso longo` })
+  // Font of Inspiration (nível 5) passa a recuperar também no descanso curto.
+  const bard = classLevel(plan, 'bard')
+  if (bard > 0) resources.push({ label: 'Bardic Inspiration', value: `${Math.max(1, mods.CHA)}× por ${bard >= 5 ? 'descanso curto ou longo' : 'descanso longo'}` })
 
   const fighter = classLevel(plan, 'fighter')
   if (fighter >= 2) resources.push({ label: 'Action Surge', value: `${fighter >= 17 ? 2 : 1} por descanso` })

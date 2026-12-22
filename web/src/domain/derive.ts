@@ -3,6 +3,7 @@
 
 import type { Ability, ArmorData, Catalog, SpellData, WeaponData } from '../api/types'
 import type { Character, FeatPick } from './character'
+import { buildTrackers, type Tracker } from './trackers'
 import { attackExtras, classLevel, extraResources, featureUses, type EffectContext } from './effects'
 import { featureLevels, buildPlan, type Plan } from './plan'
 import { lookup, slugify, type Lookup } from './lookup'
@@ -98,6 +99,8 @@ export interface Derived {
   languages: string[]
   features: FeatureEntry[]
   resources: { label: string; value: string }[]
+  /** Recursos com usos contados na sessão. */
+  trackers: Tracker[]
   carryCapacity: number
   weightCarried: number
   gold: number
@@ -643,6 +646,13 @@ export function derive(character: Character, catalog: Catalog): Derived {
   const features = collectFeatures(character, plan, look, ctx)
   for (const f of features) if (f.uses && !resources.some((r) => r.label === f.name)) resources.push({ label: f.name, value: f.uses })
 
+  // O que o painel da sessão conta também aparece na ficha impressa, sem repetir o que a tabela de classe já traz.
+  const trackers = buildTrackers(ctx)
+  for (const t of trackers) {
+    if (t.id === 'focus-points' || resources.some((r) => r.label.toLowerCase().startsWith(t.label.toLowerCase()))) continue
+    resources.push({ label: t.label, value: `${t.total}× por ${t.short === 'all' ? 'descanso curto ou longo' : 'descanso longo'}` })
+  }
+
   const defenses: string[] = []
   if (character.elementalAffinity && plan.classes.some((c) => c.slug === 'sorcerer' && c.subclass?.slug === 'draconic-sorcery' && c.level >= 6)) {
     defenses.push(`Resistência a dano ${character.elementalAffinity} (Afinidade Elemental)`)
@@ -670,6 +680,7 @@ export function derive(character: Character, catalog: Catalog): Derived {
     languages: ['Common', ...character.languages],
     features,
     resources,
+    trackers,
     carryCapacity: scores.STR.total * 15,
     weightCarried: Math.round(weight * 10) / 10,
     gold: classGold + bgGold + character.extraGold,

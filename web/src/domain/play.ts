@@ -2,6 +2,7 @@
 // Guarda só o que foi gasto; os máximos vêm sempre da ficha, então subir de nível não exige corrigir nada aqui.
 
 import type { Derived, SpellEntry } from './derive'
+import type { Tracker } from './trackers'
 
 export interface Play {
   /** PV perdidos (atuais = máximo − perdidos). */
@@ -14,11 +15,13 @@ export interface Play {
   hitDice: Record<string, number>
   /** Conjurações sem espaço já usadas (Magic Initiate, espécie, Arcana Mística...) por magia. */
   free: Record<string, number>
+  /** Usos gastos dos demais recursos (Fúria, pontos de Foco...), por identificador. */
+  uses: Record<string, number>
   death: { successes: number; failures: number }
   concentration: string | null
 }
 
-export const newPlay = (): Play => ({ damage: 0, tempHp: 0, slots: {}, pact: 0, hitDice: {}, free: {}, death: { successes: 0, failures: 0 }, concentration: null })
+export const newPlay = (): Play => ({ damage: 0, tempHp: 0, slots: {}, pact: 0, hitDice: {}, free: {}, uses: {}, death: { successes: 0, failures: 0 }, concentration: null })
 
 const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0)
 const counts = (value: unknown): Record<string, number> =>
@@ -35,6 +38,7 @@ export function normalizePlay(raw: unknown): Play {
     pact: count(data.pact),
     hitDice: counts(data.hitDice),
     free: counts(data.free),
+    uses: counts(data.uses),
     death: { successes: Math.min(3, count(data.death?.successes)), failures: Math.min(3, count(data.death?.failures)) },
     concentration: typeof data.concentration === 'string' ? data.concentration : null,
   }
@@ -82,7 +86,15 @@ export function spendHitDie(play: Play, max: number, slug: string, roll: number,
   return { ...heal(play, max, Math.max(1, roll + conMod)), hitDice: { ...play.hitDice, [slug]: (play.hitDice[slug] ?? 0) + 1 } }
 }
 
-export const shortRest = (play: Play): Play => ({ ...play, pact: 0 })
+/** Descanso curto: devolve a Magia de Pacto e o que cada recurso recupera nele (tudo, um uso ou nada). */
+export function shortRest(play: Play, trackers: Tracker[]): Play {
+  const uses = { ...play.uses }
+  for (const t of trackers) {
+    const used = Math.min(t.total, uses[t.id] ?? 0)
+    if (used > 0) uses[t.id] = t.short === 'all' ? 0 : Math.max(0, used - t.short)
+  }
+  return { ...play, pact: 0, uses }
+}
 export const longRest = (): Play => newPlay()
 
 export const left = (total: number, used: number | undefined): number => Math.max(0, total - (used ?? 0))

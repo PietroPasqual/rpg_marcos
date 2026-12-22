@@ -65,7 +65,7 @@ describe('descansos', () => {
   })
 
   it('curto devolve só a Magia de Pacto; longo devolve tudo', () => {
-    expect(shortRest(tired)).toEqual({ ...tired, pact: 0 })
+    expect(shortRest(tired, [])).toEqual({ ...tired, pact: 0 })
     expect(longRest()).toEqual(newPlay())
   })
 })
