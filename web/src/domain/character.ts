@@ -1,4 +1,5 @@
 import type { Ability, ItemType } from '../api/types'
+import { newPlay, normalizePlay, type Play } from './play'
 import { ABILITIES } from './srd'
 
 export type AbilityMethod = 'standard' | 'pointbuy' | 'manual'
@@ -95,6 +96,9 @@ export interface Character {
   backgroundEquipment: string | null
   inventory: InventoryItem[]
   extraGold: number
+
+  /** Estado da sessão: PV, espaços gastos, concentração. */
+  play: Play
 }
 
 export function newId(): string {
@@ -151,6 +155,7 @@ export function newCharacter(): Character {
     backgroundEquipment: null,
     inventory: [],
     extraGold: 0,
+    play: newPlay(),
   }
 }
 
@@ -171,6 +176,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
     multiclass: Array.isArray(data.multiclass) ? data.multiclass.map(normalizeExtra) : [],
     hpRolls: data.hpRolls ?? {},
     inventory: Array.isArray(data.inventory) ? data.inventory : [],
+    play: normalizePlay(data.play),
   }
 }
 

@@ -1324,7 +1324,7 @@ summary.step-guide-title {
     gap: 0.4rem;
   }
   .builder-head:has(.save-error),
-  .builder-head:has(.head-actions > .btn:nth-of-type(4)) {
+  .builder-head:has(.print-btn) {
     flex-wrap: wrap;
   }
   .builder-head .back {
@@ -1350,6 +1350,9 @@ summary.step-guide-title {
   .builder-head .head-actions {
     width: auto;
     flex: none;
+  }
+  .builder-head:has(.print-btn) .head-actions {
+    flex: 1 0 100%;
   }
   .step > .lead {
     font-size: 0.92rem;
@@ -1487,4 +1490,219 @@ summary.step-guide-title {
   padding: 0.1rem 0.55rem;
   border: 1px solid var(--line);
   border-radius: 999px;
+}
+
+/* ---------- Controle da sessão ---------- */
+.play {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1rem 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.play h2,
+.play h3,
+.play p {
+  margin: 0;
+}
+.play h3 {
+  font-size: 1rem;
+}
+.play-hp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.9rem 1.5rem;
+  align-items: end;
+}
+.hp-now {
+  font-variant-numeric: tabular-nums;
+}
+.hp-now strong {
+  font-size: 2.4rem;
+  line-height: 1.1;
+}
+.hp-temp {
+  color: var(--brass-ink);
+  font-weight: 600;
+}
+.hp-bar {
+  height: 0.6rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.hp-bar span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  transform-origin: left;
+  transition: transform var(--t-slide);
+}
+.hp-bar.is-bloodied span {
+  background: var(--accent);
+}
+.hp-form {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) repeat(3, auto);
+  gap: 0.4rem;
+}
+.hp-form > *,
+.play-actions .btn,
+.play-concentration .btn,
+.rest-panel input {
+  min-height: 44px;
+}
+.hp-form .btn {
+  padding-inline: 0.8rem;
+}
+.rest-panel input {
+  max-width: 14rem;
+}
+.btn-heal {
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good);
+}
+.btn-heal:hover:not(:disabled) {
+  background: var(--good);
+  color: var(--surface);
+}
+.play-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.play-alert,
+.rest-panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.play-alert {
+  border-color: var(--danger);
+}
+p.play-alert.is-dead {
+  background: var(--danger-soft);
+}
+.play-concentration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.pip-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 11rem) auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+}
+.pip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pip span {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  transform: rotate(45deg);
+  transition: background-color var(--t-fast);
+}
+.pip.is-full span {
+  background: var(--accent);
+}
+.pip-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.play-slots h3 {
+  margin-bottom: 0.4rem;
+}
+.play-slots .hint {
+  margin-top: 0.5rem;
+}
+.spell-list > li:has(.cast) {
+  flex-wrap: wrap;
+}
+.spell-list > li:has(.cast) > .spell-details {
+  flex: 1 1 12rem;
+}
+.cast {
+  display: contents;
+}
+small.cast {
+  display: block;
+  align-self: center;
+}
+.cast > .btn {
+  min-height: 44px;
+}
+.cast-options {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+.cast-options .btn {
+  min-height: 44px;
+}
+.play,
+.play-hp > *,
+.play-slots {
+  min-width: 0;
+}
+.play {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 520px) {
+  .play {
+    padding: 0.8rem;
+  }
+  .hp-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hp-form > input {
+    grid-column: 1 / -1;
+  }
+  .pip-row {
+    grid-template-columns: minmax(3.6rem, 1fr) auto 2rem;
+    gap: 0.3rem;
+  }
+  .pip {
+    width: 40px;
+  }
+  .play-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+.sheet-footer {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .play > .play-actions .btn {
+    flex: 1 1 0;
+    padding-inline: 0.4rem;
+  }
 }

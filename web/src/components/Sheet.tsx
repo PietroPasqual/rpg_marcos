@@ -5,6 +5,7 @@ import { formatBonus, type Derived } from '../domain/derive'
 import { ABILITIES, ABILITY_LABEL } from '../domain/srd'
 import { STEPS, requiredIssues, type Issue, type StepId } from '../domain/validation'
 import { Markdown } from './Markdown'
+import { CastButton, PlayPanel, type OnPlay } from './PlayPanel'
 import { Chip, Collapsible, Notice } from './ui'
 import { SpellRow } from './steps/SpellsStep'
 
@@ -14,6 +15,7 @@ interface Props {
   catalog: Catalog
   issues: Issue[]
   onGoto: (step: StepId) => void
+  onPlay: OnPlay
 }
 
 const LEVEL_NAME = (level: number) => (level === 0 ? 'Truques' : `Nível ${level}`)
@@ -41,7 +43,7 @@ function Stat({ label, value, sub }: { label: string; value: string | number; su
   )
 }
 
-export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
+export function Sheet({ character, derived, catalog, issues, onGoto, onPlay }: Props) {
   const { plan } = derived
   const [expanded, setExpanded] = useState(false)
 
@@ -63,6 +65,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
   const open = expanded || undefined
   const hasPersona = [character.appearance, character.personality, character.ideals, character.bonds, character.flaws, character.backstory].some(Boolean)
   const sections: [string, string][] = [
+    ...(character.classSlug ? [['sec-jogo', 'Em jogo'] as [string, string]] : []),
     ['sec-atributos', 'Atributos'],
     ['sec-ataques', 'Ataques'],
     ...(derived.spellcasting ? [['sec-conjuracao', 'Conjuração'] as [string, string]] : []),
@@ -105,11 +108,13 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
         </p>
       </header>
 
+      {character.classSlug && <PlayPanel character={character} derived={derived} onPlay={onPlay} />}
+
       <div className="stats-strip">
         <Stat label="Classe de Armadura" value={derived.ac.value} sub={derived.ac.formula} />
         <Stat label="Iniciativa" value={formatBonus(derived.initiative)} />
         <Stat label="Velocidade" value={`${derived.speed} ft`} />
-        <Stat label="Pontos de Vida" value={derived.hp} sub={derived.hitDice} />
+        <Stat label="PV máximos" value={derived.hp} sub={derived.hitDice} />
         <Stat label="Proficiência" value={formatBonus(derived.proficiencyBonus)} sub={plan.classes.length > 1 ? `nível ${plan.level}` : undefined} />
         <Stat label="Percepção passiva" value={derived.passivePerception} />
         {derived.darkvision ? <Stat label="Visão no escuro" value={`${derived.darkvision} ft`} /> : null}
@@ -304,6 +309,7 @@ export function Sheet({ character, derived, catalog, issues, onGoto }: Props) {
                   .map((entry) => (
                     <li key={entry.spell.slug}>
                       <SpellRow spell={entry.spell} extra={<span className="muted">{entry.sources.join(' · ')}{entry.ability ? ` · ${entry.ability}` : ''}{entry.note ? ` · ${entry.note}` : ''}</span>} />
+                      <CastButton entry={entry} character={character} derived={derived} onPlay={onPlay} />
                     </li>
                   ))}
               </ul>

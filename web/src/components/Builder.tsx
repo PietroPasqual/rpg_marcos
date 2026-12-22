@@ -20,6 +20,7 @@ import type { StepProps } from './steps/types'
 import { RollingNumber, useEdgeScroll } from './feedback'
 import { Icon } from './Icon'
 import { Notice, TermHint } from './ui'
+import { currentHp, type Play } from '../domain/play'
 import { dismissToast, toast } from '../state/toast'
 
 export type BuilderStep = StepId | 'sheet'
@@ -111,6 +112,11 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
     setShowSummary(false)
     go(`/c/${id}/${next}`)
   }
+  const onPlay = (play: Play, message?: string) => {
+    const before = character.play
+    change((c) => ({ ...c, play }))
+    if (message) undoable.current = toast(message, { undo: () => change((c) => ({ ...c, play: before })) })
+  }
   const fillMissing = () => {
     const before = character
     change((c) => autofill(c, catalog))
@@ -121,6 +127,7 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
   const pendingByStep = (s: StepId) => required.filter((i) => i.step === s).length
   const stepProps: StepProps = { character, derived, catalog, change }
 
+  const hp = currentHp(character.play, derived.hp)
   const summary = (
     <>
       <h2>{character.name || 'Resumo'}</h2>
@@ -210,7 +217,7 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
             Exportar JSON
           </button>
           {step === 'sheet' && (
-            <button type="button" className="btn" onClick={() => window.print()}>
+            <button type="button" className="btn print-btn" onClick={() => window.print()}>
               Imprimir / PDF
             </button>
           )}
@@ -255,7 +262,7 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
 
       <div className={`builder-body ${step === 'sheet' ? 'is-sheet' : ''}`}>
         <main>
-          {step === 'sheet' ? <Sheet character={character} derived={derived} catalog={catalog} issues={issues} onGoto={goStep} /> : <StepView step={step} {...stepProps} />}
+          {step === 'sheet' ? <Sheet character={character} derived={derived} catalog={catalog} issues={issues} onGoto={goStep} onPlay={onPlay} /> : <StepView step={step} {...stepProps} />}
         </main>
 
         {step !== 'sheet' && (
@@ -274,7 +281,7 @@ export function Builder({ catalog, id, step, go, onSearch }: { catalog: Catalog;
         </span>
         <button type="button" className="foot-status" aria-haspopup="dialog" onClick={() => setShowSummary(true)}>
           <strong>
-            CA {derived.ac.value} · PV {derived.hp}
+            CA {derived.ac.value} · PV {hp < derived.hp ? `${hp}/${derived.hp}` : derived.hp}
           </strong>
           <small className={required.length ? 'pending' : 'ok-text'}>{required.length ? `faltam ${required.length}` : 'completa'}</small>
         </button>

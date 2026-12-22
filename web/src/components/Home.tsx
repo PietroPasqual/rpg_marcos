@@ -6,6 +6,7 @@ import type { Catalog } from '../api/types'
 import { type Character } from '../domain/character'
 import { createCharacter, deleteCharacter, downloadCharacter, duplicateCharacter, importCharacterFile, loadCharacters, restoreCharacter } from '../state/store'
 import { derive } from '../domain/derive'
+import { currentHp } from '../domain/play'
 import { requiredIssues, validate } from '../domain/validation'
 import { toast } from '../state/toast'
 import { ConfirmButton } from './feedback'
@@ -117,7 +118,7 @@ export function Home({ catalog, go }: { catalog: Catalog; go: (path: string) => 
                   <span className="card-stats">
                     <span>Nível {d.plan.level}</span>
                     <span>CA {d.ac.value}</span>
-                    <span>PV {d.hp}</span>
+                    <span>PV {currentHp(c.play, d.hp) < d.hp ? `${currentHp(c.play, d.hp)}/${d.hp}` : d.hp}</span>
                   </span>
                 )}
                 <span className={todo.length ? 'pending' : 'ok-text'}>{todo.length ? `Continuar: ${todo.length === 1 ? 'falta 1 escolha' : `faltam ${todo.length} escolhas`}` : 'Ficha completa'}</span>
